@@ -25,10 +25,8 @@ for(const [repo,sub] of consumers){
  fs.copyFileSync(path.join(ui,'Media/Kikita-logo.tga'),path.join(lib,'Kikita-logo.tga'));
  const toc=fs.readdirSync(base).find(n=>n.endsWith('.toc'));
  let text=fs.readFileSync(path.join(base,toc),'utf8').replace(/\r/g,'');
- text=text.replace(/^## Dependencies:.*\n/gm,'');
- if(/^## OptionalDeps:/m.test(text))text=text.replace(/^(## OptionalDeps:.*)$/m,'$1, KikitaWoWUI');
+ if(/^## OptionalDeps:/m.test(text))text=text.replace(/^## OptionalDeps:(.*)$/m,(_,list)=>'## OptionalDeps: '+[...new Set([...list.split(',').map(n=>n.trim()).filter(Boolean),'KikitaWoWUI'])].join(', '));
  else text=text.replace(/(## Interface:.*\n)/,'$1## OptionalDeps: KikitaWoWUI\n');
- text=text.replace(/, KikitaWoWUI, KikitaWoWUI/g,', KikitaWoWUI');
  text=text.replace(/^(?:Lib\/)?(?:UI|Json|SettingsIO|TransferUI)\.lua\n/gm,'');
  const lines=text.split('\n');
  let i=lines.findIndex(n=>n.trim()&&!n.startsWith('#'));

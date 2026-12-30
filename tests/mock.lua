@@ -24,6 +24,7 @@ end}
 function CreateFrame(kind,name,parent,template)
  frameCount=frameCount+1
  local f=setmetatable({name=name,parent=parent,scripts={},text='',shown=true},meta)
+ lastFrame=f
  if name then
   _G[name]=f
   _G[name..'ScrollBar']=setmetatable({scripts={}},meta)

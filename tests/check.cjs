@@ -117,6 +117,19 @@ key.scripts.OnClick(key);key.capture.scripts.OnClick(key.capture,'Button4')
 assert(assigned=='CTRL-BUTTON4' and not key.keyboard)
 `);
 console.log('Native fallback, editable fields, setters and mouse capture passed');
+for(const saved of ['{settingsVersion=999,theme="future"}','true']) {
+ run('KikitaWoWUIDB='+saved);
+ run(fs.readFileSync(path.join(root,'Settings.lua'),'utf8'));
+ run(`
+ local before=KikitaWoWUIDB
+ lastFrame.scripts.OnEvent(lastFrame,'ADDON_LOADED','KikitaWoWUI')
+ assert(not KikitaUI.PrepareImport({theme='dark',density='normal'},1))
+ assert(not KikitaUI.SavePreferences())
+ assert(KikitaWoWUIDB==before)
+ assert(not pcall(KikitaUI.ExportSettings))
+ `);
+}
+console.log('Unknown and damaged SavedVariables preserved');
 for(const name of ['Json','SettingsIO','TransferUI']) {
  const shared=path.join(__dirname,'../../.github/shared',name+'.lua');
  if(fs.existsSync(shared))assert.strictEqual(fs.readFileSync(path.join(root,name+'.lua'),'utf8'),fs.readFileSync(shared,'utf8'));

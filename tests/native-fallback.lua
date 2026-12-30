@@ -707,6 +707,8 @@ function UI.Segmented(parent,options,value,onChange,width)
         end})
         b:SetPoint("LEFT",(i-1)*(width+gap)/#options,0)
         buttons[i]=b
+        b:HookScript("OnLeave",sync)
+        b:HookScript("OnMouseUp",sync)
     end
     f.SetValue=function(_,v) selected=v;sync() end
     f.GetValue=function() return selected end

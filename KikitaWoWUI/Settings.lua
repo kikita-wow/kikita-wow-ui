@@ -1,6 +1,7 @@
 local UI = KikitaUI
 local themes = {blizzard=true, dark=true, light=true}
 local densities = {compact=true, normal=true, large=true}
+local settingsLocked=false
 local function validate(data)
     if type(data) ~= "table" or not themes[data.theme] or not densities[data.density] then
         return nil, "UI ожидает допустимые тему и плотность"
@@ -8,9 +9,11 @@ local function validate(data)
     return {theme=data.theme, density=data.density}
 end
 function UI.ExportSettings()
+    if settingsLocked then error("Сохранённая схема UI не поддерживается. Исходные данные сохранены.") end
     return {theme=UI.State.theme, density=UI.State.density}
 end
 local function apply(data)
+    if settingsLocked then return nil,"Сохранённая схема UI не поддерживается." end
     UI.CloseAllMenus()
     UI.State.theme, UI.State.density = data.theme, data.density
     KikitaWoWUIDB = {settingsVersion=1, theme=data.theme, density=data.density}
@@ -18,6 +21,7 @@ local function apply(data)
     return true
 end
 function UI.PrepareImport(data, schema)
+    if settingsLocked then return nil,"Сохранённая схема UI не поддерживается." end
     if schema ~= 1 then return nil, "Неподдерживаемая схема UI" end
     local normalized, reason = validate(data)
     if not normalized then return nil, reason end
@@ -36,6 +40,10 @@ function UI.PrepareImport(data, schema)
     }
 end
 function UI.SavePreferences()
+    if settingsLocked then
+        DEFAULT_CHAT_FRAME:AddMessage("Kikita WoW UI — сохранённая схема не поддерживается. Обновите аддон.")
+        return nil
+    end
     KikitaWoWUIDB = {settingsVersion=1, theme=UI.State.theme, density=UI.State.density}
     ReloadUI()
 end
@@ -45,10 +53,11 @@ events:SetScript("OnEvent",function(self,event,name)
     if name~="KikitaWoWUI" then return end
     self:UnregisterEvent("ADDON_LOADED")
     if KikitaWoWUIDB then
-        local normalized=KikitaWoWUIDB.settingsVersion==1 and validate(KikitaWoWUIDB)
+        local normalized=type(KikitaWoWUIDB)=="table" and KikitaWoWUIDB.settingsVersion==1 and validate(KikitaWoWUIDB)
         if normalized then
             UI.State.theme,UI.State.density=normalized.theme,normalized.density
         else
+            settingsLocked=true
             DEFAULT_CHAT_FRAME:AddMessage("Kikita WoW UI — настройки не распознаны. Исходные данные сохранены.")
         end
     end
