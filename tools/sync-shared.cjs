@@ -27,11 +27,12 @@ for(const [repo,sub] of consumers){
  let text=fs.readFileSync(path.join(base,toc),'utf8').replace(/\r/g,'');
  if(/^## OptionalDeps:/m.test(text))text=text.replace(/^## OptionalDeps:(.*)$/m,(_,list)=>'## OptionalDeps: '+[...new Set([...list.split(',').map(n=>n.trim()).filter(Boolean),'KikitaWoWUI'])].join(', '));
  else text=text.replace(/(## Interface:.*\n)/,'$1## OptionalDeps: KikitaWoWUI\n');
- text=text.replace(/^(?:Lib\/)?(?:UI|Json|SettingsIO|TransferUI)\.lua\n/gm,'');
+ text=text.replace(/^(?:Lib[\\/])?(?:UI|Json|SettingsIO|TransferUI)\.lua\n/gm,'');
  const lines=text.split('\n');
  let i=lines.findIndex(n=>n.trim()&&!n.startsWith('#'));
- lines.splice(i,0,'Lib/UI.lua','Lib/Json.lua','Lib/SettingsIO.lua','Lib/TransferUI.lua');
- fs.writeFileSync(path.join(base,toc),lines.join('\n'));
+ lines.splice(i,0,'Lib\\UI.lua','Lib\\Json.lua','Lib\\SettingsIO.lua','Lib\\TransferUI.lua');
+ // Use the canonical WoW TOC path separator for every file entry.
+ fs.writeFileSync(path.join(base,toc),lines.map(line=>line.startsWith('#')?line:line.replace(/\//g,'\\')).join('\n'));
 }
 for(const name of ['Json','SettingsIO','TransferUI'])fs.copyFileSync(path.join(shared,name+'.lua'),path.join(ui,name+'.lua'));
 const toc=path.join(ui,'KikitaWoWUI.toc');
