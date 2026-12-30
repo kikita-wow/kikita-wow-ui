@@ -1,0 +1,61 @@
+local UI = KikitaUI
+local themes = {blizzard=true, dark=true, light=true}
+local densities = {compact=true, normal=true, large=true}
+local function validate(data)
+    if type(data) ~= "table" or not themes[data.theme] or not densities[data.density] then
+        return nil, "UI ожидает допустимые тему и плотность"
+    end
+    return {theme=data.theme, density=data.density}
+end
+function UI.ExportSettings()
+    return {theme=UI.State.theme, density=UI.State.density}
+end
+local function apply(data)
+    UI.CloseAllMenus()
+    UI.State.theme, UI.State.density = data.theme, data.density
+    KikitaWoWUIDB = {settingsVersion=1, theme=data.theme, density=data.density}
+    if UI.Refresh then UI.Refresh() end
+    return true
+end
+function UI.PrepareImport(data, schema)
+    if schema ~= 1 then return nil, "Неподдерживаемая схема UI" end
+    local normalized, reason = validate(data)
+    if not normalized then return nil, reason end
+    local before = UI.ExportSettings()
+    return {
+        summary="UI — тема "..normalized.theme..", плотность "..normalized.density,
+        apply=function()
+            if InCombatLockdown() then return nil, "Импорт недоступен в бою" end
+            local current=UI.ExportSettings()
+            if current.theme~=before.theme or current.density~=before.density then
+                return nil, "Настройки изменились. Проверьте импорт заново."
+            end
+            return apply(normalized)
+        end,
+        rollback=function() return apply(before) end,
+    }
+end
+function UI.SavePreferences()
+    KikitaWoWUIDB = {settingsVersion=1, theme=UI.State.theme, density=UI.State.density}
+    ReloadUI()
+end
+local events=UI.Frame("Frame")
+events:RegisterEvent("ADDON_LOADED")
+events:SetScript("OnEvent",function(self,event,name)
+    if name~="KikitaWoWUI" then return end
+    self:UnregisterEvent("ADDON_LOADED")
+    if KikitaWoWUIDB then
+        local normalized=KikitaWoWUIDB.settingsVersion==1 and validate(KikitaWoWUIDB)
+        if normalized then
+            UI.State.theme,UI.State.density=normalized.theme,normalized.density
+        else
+            DEFAULT_CHAT_FRAME:AddMessage("Kikita WoW UI — настройки не распознаны. Исходные данные сохранены.")
+        end
+    end
+end)
+KikitaAddonsRegistry=KikitaAddonsRegistry or {}
+KikitaAddonsRegistry.ui={
+    addon="KikitaWoWUI",title="Kikita WoW UI",description="Общие компоненты и галерея интерфейса",
+    settingsVersion=1,open=function() UI.Open() end,
+    exportSettings=UI.ExportSettings,prepareImport=UI.PrepareImport,
+}
