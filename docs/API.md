@@ -1,7 +1,8 @@
 # Kikita WoW UI API 1
 
-WoW 3.3.5a, Lua 5.1. В TOC потребителя указать OptionalDeps: KikitaWoWUI и загрузить Lib/UI.lua до собственного кода.
+WoW 3.3.5a, Lua 5.1. В TOC потребителя указать OptionalDeps: KikitaWoWUI и загрузить `Lib\UI.lua` до собственного кода.
 В начале Lua файла получить local UI = KikitaUI. Проверять UI.apiVersion == 1.
+В TOC указывать пути с обратным слешем, например `Lib\UI.lua`. Корневой `Bindings.xml` клиент загружает автоматически.
 
 Компоненты возвращают кадр WoW. Геометрию задают SetPoint и SetSize.
 
