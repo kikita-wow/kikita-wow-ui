@@ -1,41 +1,46 @@
 # Kikita WoW UI API 1
 
-WoW 3.3.5a, Lua 5.1. В TOC потребителя указать OptionalDeps: KikitaWoWUI и загрузить `Lib\UI.lua` до собственного кода.
-В начале Lua файла получить local UI = KikitaUI. Проверять UI.apiVersion == 1.
-В TOC указывать пути с обратным слешем, например `Lib\UI.lua`. Корневой `Bindings.xml` клиент загружает автоматически.
+WoW 3.3.5a, Lua 5.1. Потребитель указывает OptionalDeps: KikitaWoWUI и загружает Lib\UI.lua до своего кода. Проверяется UI.apiVersion == 1. При отсутствии отдельного аддона используется нативная копия из .github/shared.
 
-Компоненты возвращают кадр WoW. Геометрию задают SetPoint и SetSize.
+## Компоненты
 
 | Метод | Аргументы |
 | --- | --- |
-| UI.Dialog | name, title, width, height |
-| UI.Button | parent, {label, width, size, variant, onClick, iconTex, badge} |
+| UI.Dialog | name, title, width, height, subtitle (необязательно) |
+| UI.Button | parent, {label, width, height, size, variant, onClick, iconTex, badge} |
 | UI.Input | parent, width, text, onChange, numeric, size |
 | UI.TextArea | parent, width, minHeight, maxHeight, text, onChange |
-| UI.Check | parent, label, checked, onChange |
-| UI.Segmented | parent, options, value, onChange, width |
+| UI.Check / UI.Radio | parent, label, checked, onChange |
+| UI.Segmented | parent, {{value,label}, ...}, value, onChange, width |
 | UI.Slider | parent, width, label, min, max, step, value, onChange |
 | UI.RangeSlider | parent, width, label, min, max, low, high, onChange |
 | UI.Dropdown | parent, width, value, onSelect, items |
+| UI.Scroll | parent, width, height |
 | UI.Label | parent, text, size, color, fontObject |
-| UI.Alert | parent, width, text, variant |
-| UI.Pill | parent, text, variant |
+| UI.Alert / UI.Pill | parent, width, text, variant / parent, text, variant |
 | UI.WithBadge | target, count, variant |
+| UI.Keybind | parent, value, onChange, width |
+| UI.Tooltip | target, title, text |
 | UI.Frame | kind, name, parent, template |
 
-Темы blizzard, dark, light. Размеры sm, md, lg. Варианты primary, danger, ok, warn.
-Segmented принимает пары {value,label}. Dropdown принимает узлы {value,label} либо {label,children={...}}.
-TextArea возвращает контейнер с editBox. Для событий и таймеров предназначен UI.Frame.
-UI.Open() открывает галерею повторно без скрытия. UI.OpenTransfer(importing) переносит только настройки ui.
-Настройки темы и плотности имеют схему 1. Сохранение выполняется кнопкой «Сохранить и перезагрузить UI» внизу галереи.
-Изменение темы применяется к вновь создаваемым элементам. Уже созданные окна потребителей обновляются самим потребителем.
+Компоненты возвращают кадр. Геометрия задаётся SetPoint и SetSize. TextArea предоставляет editBox, Input предоставляет editBox и методы ввода. Dropdown принимает {value,label} и {label,children={...}}. Scroll предоставляет scroll, SetContent(child) и SyncScroll(). Скроллбар появляется только при переполнении.
 
-Внутренние поля UI.State и методы UI_* не являются публичным API потребителей.
-Экспорт и импорт демонстрационных фильтров галереи не поддерживаются, они не являются настройками поиска.
-UI.Keybind(parent, value, onChange, width) захватывает сочетание и передаёт его onChange. Escape, скрытие и бой выключают захват. Назначение привязки и проверка занятого действия принадлежат потребителю.
-UI.Tooltip(target, title, text) добавляет подсказку с выбором стороны.
+Dialog предоставляет SetTitle и SetSubtitle. UI.FocusDialog поднимает окно. UI.CaptureDialog и UI.RestoreDialog сохраняют положение относительно центра экрана. UI.Surface и UI.OnTheme позволяют оформлять собственные карточки с живой сменой темы. Цвет UI.Label можно задавать именем токена, например textMuted.
 
+SetValue/GetValue доступны у Slider, Segmented, Dropdown и Keybind. RangeSlider имеет SetValues/GetValues. Check имеет SetChecked/GetChecked. WithBadge имеет SetCount. Программные setter не вызывают callback. Dropdown.SetItems заменяет дерево без пересоздания кадра.
 
-UI.Input возвращает элемент с editBox и методами SetText/GetText/SetFocus/ClearFocus/SetMaxLetters/HighlightText во всех темах. Для OnTextChanged используйте callback конструктора или editBox.
-SetValue/GetValue доступны у Slider, Segmented, Dropdown и Keybind. RangeSlider имеет SetValues/GetValues. Check имеет SetChecked/GetChecked. WithBadge возвращает badge даже для нуля и имеет SetCount. Программные setter не вызывают callback. Dropdown.SetItems заменяет дерево без пересоздания кадра.
-Нативный вариант API из .github/shared/UI.lua генерируется tools/sync-shared.cjs. Он используется только при отсутствии загруженного UI аддона. Исходники компонентов — в этом репозитории.
+## Настройки и тема
+
+При включённом аддоне по умолчанию используется Kikita Dark. Светлая тема выбирается в окне /kui. Старое значение Blizzard, использовавшееся по умолчанию, один раз мигрирует в Dark. Старые экспорты схемы 1 принимаются. Нативная реализация без отдельного аддона использует тот же макет с оформлением Blizzard.
+
+UI.SetTheme(theme) сохраняет и немедленно перекрашивает существующие кадры. Прокрутка, введённый текст и фокус сохраняются. Плотность схемы 1 сохраняется для совместимости. Размеры sm, md, lg составляют 28, 34 и 40 единиц. UI.OpenTransfer(importing) переносит настройки UI.
+
+## Восстановление окон
+
+UI.RegisterView(id, getStore, capture, restore) регистрирует вид окна. getStore() возвращает собственный объект SavedVariables аддона. capture() возвращает nil для закрытого окна или таблицу положения, вкладки и прокрутки. restore(state) открывает окно и восстанавливает вид.
+
+UI.Reload() сохраняет вид зарегистрированных окон и вызывает ReloadUI по явному действию пользователя. При PLAYER_ENTERING_WORLD данные используются один раз. Обычный выход очищает маркеры. Захват клавиш и незавершённые диалоги не восстанавливаются. Данные вида не включаются в экспорт.
+
+UI.Keybind прекращает захват после назначения, Escape, скрытия или начала боя. Потребитель отвечает за проверку занятой привязки и её назначение. Публичный API сохраняет версию 1, ревизия реализации доступна в UI.revision. Внутренние UI.State и методы UI_* не предназначены для потребителей.
+
+Нативный вариант генерируется tools/sync-shared.cjs. После изменения общей реализации синхронизировать копии и проверить порядок загрузки TOC.

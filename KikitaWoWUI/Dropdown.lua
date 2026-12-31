@@ -1,119 +1,136 @@
 local UI=KikitaUI
--- A single implementation provides identical selection behavior in all themes.
+UI.State.activePopover=nil
+function UI.CloseAllMenus()
+    local menu=UI.State.activePopover
+    UI.State.activePopover=nil
+    if menu then menu:Hide() end
+    if CloseDropDownMenus then CloseDropDownMenus() end
+end
+function UI.ClearAllFocus()
+    local eb=UI.State.activeEditBox
+    UI.State.activeEditBox=nil
+    if eb then eb:ClearFocus() end
+end
+
 function UI.Dropdown(parent,width,value,onSelect,items)
     local data=items or {}
     local selected=value
-    local function findLabel(nodes,key)
+    local trigger=UI.Frame("Button",nil,parent)
+    trigger:SetSize(width,UI.CtrlH())
+    local label=UI.Label(trigger,"",12,nil,"GameFontHighlightSmall")
+    label:SetPoint("LEFT",10,0);label:SetWidth(math.max(20,width-34));label:SetJustifyH("LEFT")
+    local arrow=trigger:CreateTexture(nil,"OVERLAY")
+    arrow:SetSize(12,12);arrow:SetPoint("RIGHT",-9,0)
+    local hover=false
+    local function paint()
+        local p=UI.Pal()
+        UI.Surface(trigger,7,p.bgInput,hover and p.accentBd or p.bdStrong)
+        arrow:SetTexture(UI.IsNative() and "Interface\\Buttons\\UI-ScrollBar-ScrollDownButton-Up" or UI.MEDIA.."chevron_down")
+        arrow:SetVertexColor(p.textMuted[1],p.textMuted[2],p.textMuted[3],1)
+    end
+    local function find(nodes,key)
         for _,item in ipairs(nodes) do
             if item.children then
-                local found=findLabel(item.children,key)
-                if found then return found end
+                local result=find(item.children,key)
+                if result then return result end
             elseif item.value==key then return item.label end
         end
     end
-    local native=UI.IsNative()
-    local control,menu,submenu
-    local mainRows,subRows={},{}
-    if native then
-        control=UI.Frame("Frame",UI.NextName("Dropdown"),parent,"UIDropDownMenuTemplate")
-        UIDropDownMenu_SetWidth(control,width-32)
-    else
-        control=UI.Button(parent,{label="",width=width})
-        local function popup()
-            local frame=UI.Frame("Frame",nil,UIParent)
-            frame:SetClampedToScreen(true)
-            frame.scroll=UI.Frame("ScrollFrame",nil,frame)
-            frame.scroll:SetPoint("TOPLEFT",4,-4)
-            frame.scroll:SetPoint("BOTTOMRIGHT",-4,4)
-            frame.content=UI.Frame("Frame",nil,frame.scroll)
-            frame.scroll:SetScrollChild(frame.content)
-            frame.scroll:EnableMouseWheel(true)
-            frame.scroll:SetScript("OnMouseWheel",function(self,delta)
-                self:SetVerticalScroll(math.max(0,math.min(self:GetVerticalScrollRange(),self:GetVerticalScroll()-delta*28)))
-            end)
-            return frame
-        end
-        menu=popup()
-        submenu=popup()
-        menu:SetFrameStrata("FULLSCREEN_DIALOG")
-        submenu:SetFrameStrata("FULLSCREEN_DIALOG")
-        submenu:SetFrameLevel(menu:GetFrameLevel()+2)
-        local p=UI.Pal()
-        UI.DrawRoundedBox(menu,7,p.bgDialog,p.bdStrong)
-        UI.DrawRoundedBox(submenu,7,p.bgDialog,p.bdStrong)
-        menu:Hide();submenu:Hide()
-    end
-    local function sync()
-        local text=findLabel(data,selected) or tostring(selected or "Выберите")
-        if native then UIDropDownMenu_SetText(control,text) else control:SetText(text.."  ▾") end
-    end
+    local function sync() label:SetText(find(data,selected) or tostring(selected or "Выберите")) end
     local function choose(key)
-        selected=key
-        sync()
-        UI.CloseAllMenus()
-        if menu then menu:Hide();submenu:Hide() end
+        selected=key;sync();UI.CloseAllMenus()
         if onSelect then onSelect(key) end
     end
-    if native then
-        UIDropDownMenu_Initialize(control,function(_,level,list)
-            level=level or 1
-            if level>1 then list=list or UIDROPDOWNMENU_MENU_VALUE end
-            for _,item in ipairs(level==1 and data or (list or {})) do
-                local entry=item
-                local info=UIDropDownMenu_CreateInfo()
-                info.text=entry.label
-                info.checked=entry.value==selected
-                if entry.children then
-                    info.hasArrow=true;info.notCheckable=true;info.menuList=entry.children;info.value=entry.children
-                else info.func=function() choose(entry.value) end end
-                UIDropDownMenu_AddButton(info,level)
-            end
+    local root=UI.Frame("Frame",nil,UIParent)
+    root:SetFrameStrata("FULLSCREEN_DIALOG");root:SetClampedToScreen(true);root:Hide()
+    local sub=UI.Frame("Frame",nil,UIParent)
+    sub:SetFrameStrata("FULLSCREEN_DIALOG");sub:SetFrameLevel(root:GetFrameLevel()+5)
+    sub:SetClampedToScreen(true);sub:Hide()
+    local function setup(popup)
+        local scroll=UI.Scroll(popup,200,100)
+        scroll:ClearAllPoints();scroll:SetPoint("TOPLEFT",5,-5);scroll:SetPoint("BOTTOMRIGHT",-5,5)
+        local content=UI.Frame("Frame",nil,scroll.scroll)
+        scroll:SetContent(content)
+        popup.scroll=scroll;popup.content=content;popup.rows={}
+        UI.OnTheme(popup,function()
+            local p=UI.Pal();UI.Surface(popup,7,p.bgDialog,p.bdStrong)
         end)
-    else
-        local render
-        render=function(frame,pool,nodes,rowWidth)
-            for _,row in ipairs(pool) do row:Hide() end
-            frame:SetSize(rowWidth+8,math.min(math.max(80,UIParent:GetHeight()-80),#nodes*28)+8)
-            frame.content:SetSize(rowWidth,#nodes*28)
-            frame.scroll:SetVerticalScroll(0)
-            for i=1,#nodes do
-                local item=nodes[i]
-                local row=pool[i]
-                if not row then row=UI.Button(frame.content,{label="",width=rowWidth});pool[i]=row end
-                row:SetSize(rowWidth,26)
-                row:ClearAllPoints();row:SetPoint("TOPLEFT",4,-4-(i-1)*28)
-                row:SetText(item.label..(item.children and "  >" or ""))
-                row:SetScript("OnClick",function()
-                    if item.children then
-                        render(submenu,subRows,item.children,math.max(210,rowWidth))
-                        submenu:ClearAllPoints()
-                        if (row:GetRight() or 0)+submenu:GetWidth()>UIParent:GetWidth() then
-                            submenu:SetPoint("TOPRIGHT",row,"TOPLEFT",-4,0)
-                        else submenu:SetPoint("TOPLEFT",row,"TOPRIGHT",4,0) end
-                        submenu:Show()
-                    else choose(item.value) end
-                end)
-                row:Show()
-            end
-            frame.scroll:UpdateScrollChildRect()
-        end
-        control:SetScript("OnClick",function(self)
-            if menu:IsShown() then menu:Hide();return end
-            UI.CloseAllMenus()
-            render(menu,mainRows,data,width-8)
-            menu:ClearAllPoints()
-            if (self:GetBottom() or 0)<menu:GetHeight()+8 then menu:SetPoint("BOTTOMLEFT",self,"TOPLEFT",0,4)
-            else menu:SetPoint("TOPLEFT",self,"BOTTOMLEFT",0,-4) end
-            menu:Show()
-            UI.State.activePopover=menu
-        end)
-        menu:SetScript("OnHide",function() submenu:Hide() end)
-        control:HookScript("OnHide",function() menu:Hide();submenu:Hide() end)
     end
-    control.SetValue=function(_,key) selected=key;sync() end
-    control.GetValue=function() return selected end
-    control.SetItems=function(_,nodes) data=nodes or {};sync();if menu then menu:Hide() end end
-    sync()
-    return control
+    setup(root);setup(sub)
+    local function render(popup,nodes,w)
+        popup:SetSize(w,math.min(#nodes*30+10,math.max(60,UIParent:GetHeight()-24)))
+        popup.content:SetSize(w-10,#nodes*30)
+        popup.scroll.scroll:SetVerticalScroll(0)
+        for _,r in ipairs(popup.rows) do r:Hide() end
+        for i,item in ipairs(nodes) do
+            local row=popup.rows[i]
+            if not row then
+                row=UI.Frame("Button",nil,popup.content)
+                row.label=UI.Label(row,"",12,nil,"GameFontHighlightSmall")
+                row.label:SetPoint("LEFT",8,0);row.label:SetJustifyH("LEFT")
+                row.arrow=row:CreateTexture(nil,"OVERLAY")
+                row.arrow:SetSize(11,11);row.arrow:SetPoint("RIGHT",-8,0)
+                row:SetScript("OnEnter",function(self)
+                    local p=UI.Pal();UI.Surface(self,5,p.accentSoft,nil)
+                    if popup==root then
+                        if self.item.children then
+                            render(sub,self.item.children,math.max(205,w))
+                            sub:ClearAllPoints()
+                            local right=self:GetRight()
+                            if right and right+sub:GetWidth()+4>(UIParent:GetWidth() or 0) then
+                                sub:SetPoint("TOPRIGHT",self,"TOPLEFT",-4,0)
+                            else sub:SetPoint("TOPLEFT",self,"TOPRIGHT",4,0) end
+                            sub:Show()
+                        else sub:Hide() end
+                    end
+                end)
+                row:SetScript("OnLeave",function(self) UI.BoxVisible(self,false) end)
+                row:SetScript("OnClick",function(self)
+                    if not self.item.children then choose(self.item.value) end
+                end)
+                popup.rows[i]=row
+            end
+            row.item=item
+            row:SetSize(w-12,28);row:ClearAllPoints();row:SetPoint("TOPLEFT",1,-(i-1)*30)
+            row.label:SetWidth(w-42);row.label:SetText(item.label)
+            local p=UI.Pal()
+            local c=item.value==selected and p.gold or p.textMain
+            row.label:SetTextColor(c[1],c[2],c[3],1)
+            UI.BoxVisible(row,false)
+            if item.children then
+                row.arrow:SetTexture(UI.IsNative() and "Interface\\Buttons\\UI-SpellbookIcon-NextPage-Up" or UI.MEDIA.."arrow_right")
+                row.arrow:Show()
+            else row.arrow:Hide() end
+            row:Show()
+        end
+        popup.scroll:SyncScroll()
+    end
+    root:SetScript("OnHide",function() sub:Hide();if UI.State.activePopover==root then UI.State.activePopover=nil end end)
+    trigger:SetScript("OnEnter",function() hover=true;paint() end)
+    trigger:SetScript("OnLeave",function() hover=false;paint() end)
+    trigger:SetScript("OnClick",function(self)
+        if root:IsShown() then UI.CloseAllMenus();return end
+        UI.CloseAllMenus()
+        render(root,data,math.max(205,math.min(360,width)))
+        root:ClearAllPoints()
+        local up=UIParent:GetHeight()-(self:GetTop() or 0)
+        local down=self:GetBottom() or 0
+        local flip=down<root:GetHeight()+5 and up>down
+        local right=(self:GetLeft() or 0)+root:GetWidth()>(UIParent:GetWidth() or 0)
+        if flip then
+            if right then root:SetPoint("BOTTOMRIGHT",self,"TOPRIGHT",0,4)
+            else root:SetPoint("BOTTOMLEFT",self,"TOPLEFT",0,4) end
+        else
+            if right then root:SetPoint("TOPRIGHT",self,"BOTTOMRIGHT",0,-4)
+            else root:SetPoint("TOPLEFT",self,"BOTTOMLEFT",0,-4) end
+        end
+        root:Show();UI.State.activePopover=root
+    end)
+    trigger:HookScript("OnHide",function() if UI.State.activePopover==root then UI.CloseAllMenus() end end)
+    trigger.SetValue=function(_,v) selected=v;sync() end
+    trigger.GetValue=function() return selected end
+    trigger.SetItems=function(_,nodes) data=nodes or {};sync();if root:IsShown() then UI.CloseAllMenus() end end
+    UI.OnTheme(trigger,paint);sync()
+    return trigger
 end
 UI.UI_Dropdown=UI.Dropdown

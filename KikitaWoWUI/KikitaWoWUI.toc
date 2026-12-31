@@ -2,7 +2,7 @@
 ## Title: Kikita WoW UI
 ## Notes: Shared UI components and gallery. /kui
 ## Author: Kikita Labs
-## Version: 0.1.0
+## Version: 0.2.0
 ## SavedVariables: KikitaWoWUIDB
 
 Json.lua

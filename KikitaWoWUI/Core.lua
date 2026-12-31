@@ -1,9 +1,23 @@
-KikitaUI = { apiVersion = 1, revision = 1 }
+local wasFallback=KikitaUI and KikitaUI.hasMedia==false
+KikitaUI = KikitaUI or {}
+KikitaUI.apiVersion=1
+KikitaUI.revision=2
 local UI = KikitaUI
 UI.hasMedia=true
+UI.wasFallback=wasFallback
 
 function UI.Frame(kind, name, parent, template)
-    return CreateFrame(kind or "Frame", name, parent, template)
+    local frame=CreateFrame(kind or "Frame", name, parent, template)
+    if kind=="Button" or kind=="CheckButton" or kind=="EditBox" or kind=="ScrollFrame" then
+        frame:HookScript("OnMouseDown",function(self)
+            local p=self
+            while p do
+                if p._kuiDialog then UI.FocusDialog(p);return end
+                p=p:GetParent()
+            end
+        end)
+    end
+    return frame
 end
 -- =============================================================================
 --  KikitaUIWorkspace (WoW 3.3.5a / Interface 30300)
@@ -27,12 +41,13 @@ end
 -- =============================================================================
 --  Состояние и токены тем
 -- =============================================================================
-local State = { theme="blizzard", density="normal" }
+local State = UI.State or { theme="dark", density="normal" }
+if UI.wasFallback then State.theme="dark";UI.wasFallback=nil end
 
 local SIZE = {
-    sm = 26,
-    md = 32,
-    lg = 38,
+    sm = 28,
+    md = 34,
+    lg = 40,
 }
 
 -- Токены плотности (как в Material / Ant Design):
@@ -50,7 +65,7 @@ local function CurDensity()
 end
 
 local function CtrlSizeKey(override)
-    return override or CurDensity().ctrl
+    return override or "md"
 end
 
 local function CtrlH(override)
@@ -72,14 +87,14 @@ local SPACE = {
 
 local PALETTES = {
     dark = {
-        bgDialog   = { 0.114, 0.125, 0.157, 0.97 },
-        bgPanel    = { 0.094, 0.106, 0.133, 1.00 },
-        bgElevated = { 0.145, 0.161, 0.204, 1.00 },
-        bgInput    = { 0.082, 0.094, 0.125, 1.00 },
-        bdStrong   = { 0.263, 0.286, 0.353, 1.00 },
-        bdSubtle   = { 0.173, 0.192, 0.247, 1.00 },
-        textMain   = { 0.933, 0.945, 0.969 },
-        textMuted  = { 0.604, 0.639, 0.710 },
+        bgDialog   = { 29/255, 32/255, 40/255, 1 },
+        bgPanel    = { 24/255, 27/255, 34/255, 1 },
+        bgElevated = { 37/255, 41/255, 52/255, 1 },
+        bgInput    = { 21/255, 24/255, 32/255, 1 },
+        bdStrong   = { 67/255, 73/255, 90/255, 1 },
+        bdSubtle   = { 44/255, 49/255, 63/255, 1 },
+        textMain   = { 238/255, 241/255, 247/255 },
+        textMuted  = { 154/255, 163/255, 181/255 },
         gold       = { 0.941, 0.753, 0.353 },
         accent     = { 0.231, 0.510, 0.965, 1.00 },
         accentSoft = { 0.231, 0.510, 0.965, 0.18 },
@@ -138,3 +153,15 @@ UI.SPACE = SPACE
 UI.PALETTES = PALETTES
 UI.IsNative = IsNative
 UI.Pal = Pal
+
+-- Repaint existing frames in place. No controls, edit boxes or scroll children
+-- are replaced when preferences change.
+local painters = UI._painters or setmetatable({}, {__mode="k"})
+UI._painters=painters
+function UI.OnTheme(frame, paint)
+    painters[frame] = paint
+    paint(frame)
+end
+function UI.RefreshTheme()
+    for frame,paint in pairs(painters) do paint(frame) end
+end

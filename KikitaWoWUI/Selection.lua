@@ -1,296 +1,135 @@
-local UI = KikitaUI
-local ADDON = UI.ADDON
-local MEDIA = UI.MEDIA
-local WHITE = UI.WHITE
-local NextName = UI.NextName
-local State = UI.State
-local SIZE = UI.SIZE
-local DENSITY = UI.DENSITY
-local CurDensity = UI.CurDensity
-local CtrlSizeKey = UI.CtrlSizeKey
-local CtrlH = UI.CtrlH
-local Sp = UI.Sp
-local SPACE = UI.SPACE
-local PALETTES = UI.PALETTES
-local ZONE_TREE = UI.ZONE_TREE
-local IsNative = UI.IsNative
-local Pal = UI.Pal
-local SetSolid = UI.SetSolid
-local DrawRoundedBox = UI.DrawRoundedBox
-local SetBoxBorder = UI.SetBoxBorder
-local SetBoxFill = UI.SetBoxFill
-local DrawVPill = UI.DrawVPill
-local MakeLabel = UI.MakeLabel
-local UI_WithBadge = UI.UI_WithBadge
-local ClearAllFocus = UI.ClearAllFocus
-local CloseAllMenus = UI.CloseAllMenus
-local UI_Divider = UI.UI_Divider
-local UI_Pill = UI.UI_Pill
-local UI_Alert = UI.UI_Alert
-local UI_CloseButton = UI.UI_CloseButton
-local UI_Button = UI.UI_Button
-local UI_Segmented = UI.UI_Segmented
-local UI_Input = UI.UI_Input
-local UI_TextArea = UI.UI_TextArea
-local function UI_Check(parent, label, checked, onChange)
-    local native = IsNative()
-    local row = UI.Frame("Frame", nil, parent)
-    row:SetSize(300, 24)
-    if native then
-        local cb = UI.Frame("CheckButton", nil, row, "UICheckButtonTemplate")
-        cb:SetSize(24, 24)
-        cb:SetPoint("LEFT", 0, 0)
-        cb:SetChecked(checked)
-        row.SetChecked=function(_,value) cb:SetChecked(value and true or false) end
-        row.GetChecked=function() return cb:GetChecked() and true or false end
-        cb:SetScript("OnClick", function(self)
-            CloseAllMenus()
-            if onChange then onChange(self:GetChecked() and true or false) end
-        end)
-        local fs = MakeLabel(row, label, 12, { 1, 1, 1 }, "GameFontHighlightSmall")
-        fs:SetPoint("LEFT", cb, "RIGHT", 6, 0)
-        cb:SetHitRectInsets(0, -math.max(120, fs:GetStringWidth() + 14), 0, 0)
-    else
-        local p = Pal()
-        local isChecked = checked and true or false
-        local btn = UI.Frame("Button", nil, row)
-        btn:SetSize(18, 18)
-        btn:SetPoint("LEFT", 2, 0)
+local UI=KikitaUI
 
-        local checkTex = btn:CreateTexture(nil, "OVERLAY")
-        checkTex:SetSize(16, 16)
-        checkTex:SetPoint("CENTER", 0, 0)
-        checkTex:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
-        checkTex:SetDesaturated(true)
-        checkTex:SetVertexColor(1, 1, 1, 1)
-
-        local function syncCheck()
-            if isChecked then
-                DrawRoundedBox(btn, 5, p.accent, p.accent)
-                checkTex:Show()
-            else
-                DrawRoundedBox(btn, 5, p.bgInput, p.bdStrong)
-                checkTex:Hide()
-            end
-        end
-        syncCheck()
-
-        row.SetChecked=function(_,value) isChecked=value and true or false;syncCheck() end
-        row.GetChecked=function() return isChecked end
-
-        local fs = MakeLabel(row, label, 12, p.textMain, "GameFontHighlightSmall")
-        fs:SetShadowOffset(0, 0)
-        fs:SetPoint("LEFT", btn, "RIGHT", 8, 0)
-        btn:SetHitRectInsets(0, -math.max(120, fs:GetStringWidth() + 16), -3, -3)
-
-        btn:SetScript("OnEnter", function(self)
-            if isChecked then
-                self:SetAlpha(0.90)
-                SetBoxBorder(self, p.accentBd)
-            else
-                SetBoxBorder(self, p.accentBd)
-                SetBoxFill(self, p.bgElevated)
-            end
-        end)
-        btn:SetScript("OnLeave", function(self)
-            self:SetAlpha(1.0)
-            syncCheck()
-        end)
-        btn:SetScript("OnMouseDown", function(self)
-            self:SetAlpha(0.76)
-        end)
-        btn:SetScript("OnMouseUp", function(self)
-            self:SetAlpha(0.92)
-        end)
-        btn:SetScript("OnClick", function()
-            CloseAllMenus()
-            isChecked = not isChecked
-            syncCheck()
-            if onChange then onChange(isChecked) end
-        end)
+function UI.Check(parent,label,checked,onChange,radio)
+    local row=UI.Frame("Frame",nil,parent)
+    row:SetSize(300,26)
+    local btn=UI.Frame("Button",nil,row)
+    btn:SetSize(18,18);btn:SetPoint("LEFT",2,0)
+    local icon=btn:CreateTexture(nil,"OVERLAY")
+    icon:SetSize(radio and 8 or 14,radio and 8 or 14);icon:SetPoint("CENTER")
+    icon:SetTexture(radio and UI.MEDIA.."circle" or "Interface\\Buttons\\UI-CheckBox-Check")
+    local text=UI.Label(row,label,12,nil,"GameFontHighlightSmall")
+    text:SetPoint("LEFT",btn,"RIGHT",8,0)
+    local value=checked and true or false
+    local hover=false
+    local function paint()
+        local p=UI.Pal()
+        UI.Surface(btn,radio and 9 or 4,value and p.accent or p.bgInput,hover and p.accentBd or p.bdStrong)
+        if radio then icon:SetTexture(UI.IsNative() and UI.WHITE or UI.MEDIA.."circle") end
+        if value then icon:Show() else icon:Hide() end
     end
+    UI.OnTheme(btn,paint)
+    btn:SetHitRectInsets(0,-math.max(80,(text:GetStringWidth() or 0)+14),-3,-3)
+    btn:SetScript("OnEnter",function() hover=true;paint() end)
+    btn:SetScript("OnLeave",function() hover=false;paint() end)
+    btn:SetScript("OnClick",function()
+        UI.CloseAllMenus()
+        if not radio or not value then
+            value=radio and true or not value;paint()
+            if onChange then onChange(value) end
+        end
+    end)
+    row.SetChecked=function(_,v) value=v and true or false;paint() end
+    row.GetChecked=function() return value end
     return row
 end
+function UI.Radio(parent,label,checked,onChange)
+    return UI.Check(parent,label,checked,onChange,true)
+end
 
--- Единая геометрия для ОБЫЧНОГО ползунка (теперь отлично хватается и с заливкой слева!)
-local function UI_Slider(parent, width, label, minV, maxV, step, value, onChange)
-    local wrap = UI.Frame("Frame", nil, parent)
-    wrap:SetSize(width, 46)
-    local native = IsNative()
-    local p = native and nil or Pal()
-
-    local lbl = MakeLabel(wrap, label, 12, native and { 1, 0.82, 0 } or p.textMain, "GameFontHighlightSmall")
-    lbl:SetPoint("TOPLEFT", 0, 0)
-    local valText = MakeLabel(wrap, tostring(value), 12, native and { 1, 1, 1 } or p.textMain, "GameFontHighlightSmall")
-    valText:SetPoint("TOPRIGHT", 0, 0)
-
-    local bar = UI.Frame("Frame", nil, wrap)
-    bar:SetSize(width, 24)
-    bar:SetPoint("BOTTOMLEFT", 0, 0)
-
-    local fill = bar:CreateTexture(nil, "BORDER")
-    if native then
-        bar:SetBackdrop({
-            bgFile = "Interface\\Buttons\\UI-SliderBar-Background",
-            edgeFile = "Interface\\Buttons\\UI-SliderBar-Border",
-            tile = true, tileSize = 8, edgeSize = 8,
-            insets = { left = 3, right = 3, top = 7, bottom = 7 },
-        })
-        fill:SetHeight(4)
-        SetSolid(fill, { 0.85, 0.68, 0.12, 0.9 })
-    else
-        local track = bar:CreateTexture(nil, "BACKGROUND")
-        track:SetHeight(5)
-        track:SetPoint("LEFT", 0, 0)
-        track:SetPoint("RIGHT", 0, 0)
-        SetSolid(track, p.bdSubtle)
-        fill:SetHeight(5)
-        SetSolid(fill, p.accent)
+local function slider(parent,width,label,minV,maxV,step,lo,hi,onChange)
+    local frame=UI.Frame("Frame",nil,parent)
+    frame:SetSize(width,48)
+    local title=UI.Label(frame,label,13,nil,"GameFontHighlightSmall")
+    title:SetPoint("TOPLEFT",0,0)
+    local badge=UI.Frame("Frame",nil,frame)
+    badge:SetSize(64,20);badge:SetPoint("TOPRIGHT",0,1)
+    local value=UI.Label(badge,"",11,nil,"GameFontHighlightSmall")
+    value:SetPoint("CENTER")
+    local bar=UI.Frame("Frame",nil,frame)
+    bar:SetSize(width,28);bar:SetPoint("BOTTOMLEFT",0,0)
+    local track=bar:CreateTexture(nil,"BACKGROUND")
+    track:SetHeight(5);track:SetPoint("LEFT",8,0);track:SetPoint("RIGHT",-8,0)
+    local fill=bar:CreateTexture(nil,"BORDER")
+    fill:SetHeight(5)
+    local function thumb()
+        local b=UI.Frame("Button",nil,bar)
+        b:SetSize(16,16)
+        local tex=b:CreateTexture(nil,"OVERLAY")
+        tex:SetAllPoints();tex:SetTexture(UI.MEDIA.."circle")
+        b.tex=tex
+        return b
     end
-
-    local thumbSize = native and 24 or 16
-    local thumb = UI.Frame("Button", nil, bar)
-    thumb:SetSize(thumbSize, thumbSize)
-    local tTex = thumb:CreateTexture(nil, "OVERLAY")
-    tTex:SetAllPoints()
-    if native then
-        tTex:SetTexture("Interface\\Buttons\\UI-SliderBar-Button-Horizontal")
-    else
-        tTex:SetTexture(MEDIA .. "circle")
-        tTex:SetVertexColor(p.accent[1], p.accent[2], p.accent[3], 1)
+    local lower=thumb()
+    local upper=hi and thumb() or nil
+    local function clamp(v)
+        return math.max(minV,math.min(maxV,math.floor((v-minV)/step+0.5)*step+minV))
     end
-
-    local cur = value
+    lo=clamp(lo or minV);if hi then hi=math.max(lo,clamp(hi)) end
+    local function x(v) return (v-minV)/math.max(1,maxV-minV)*(width-16) end
     local function sync()
-        local usable = width - thumbSize
-        local x = ((cur - minV) / (maxV - minV)) * usable
-        thumb:ClearAllPoints()
-        thumb:SetPoint("LEFT", bar, "LEFT", x, 0)
-        fill:ClearAllPoints()
-        fill:SetPoint("LEFT", bar, "LEFT", 4, 0)
-        fill:SetWidth(math.max(1, x + thumbSize / 2 - 4))
-        valText:SetText(tostring(cur))
+        local a=upper and x(lo) or 0
+        local b=upper and x(hi) or x(lo)
+        lower:ClearAllPoints();lower:SetPoint("LEFT",bar,"LEFT",x(lo),0)
+        if upper then upper:ClearAllPoints();upper:SetPoint("LEFT",bar,"LEFT",x(hi),0) end
+        fill:ClearAllPoints();fill:SetPoint("LEFT",bar,"LEFT",a+8,0);fill:SetWidth(math.max(1,b-a))
+        value:SetText(upper and (tostring(lo).."-"..tostring(hi)) or tostring(lo))
     end
-
-    local function updateFromCursor()
-        local cx = GetCursorPosition() / bar:GetEffectiveScale()
-        local left = bar:GetLeft()
-        local pct = math.max(0, math.min(1, (cx - left - thumbSize / 2) / (width - thumbSize)))
-        local v = math.floor((minV + pct * (maxV - minV)) / step + 0.5) * step
-        v = math.max(minV, math.min(maxV, v))
-        if v ~= cur then
-            cur = v
+    local function paint()
+        local p=UI.Pal()
+        UI.Surface(badge,9,p.bgDialog,p.bdSubtle)
+        UI.SetSolid(track,p.bdSubtle);UI.SetSolid(fill,p.accent)
+        for _,b in ipairs(upper and {lower,upper} or {lower}) do
+            b.tex:SetTexture(UI.IsNative() and "Interface\\Buttons\\UI-SliderBar-Button-Horizontal" or UI.MEDIA.."circle")
+            b.tex:SetVertexColor(p.accent[1],p.accent[2],p.accent[3],1)
+        end
+    end
+    local function update(which)
+        local left=bar:GetLeft()
+        if not left then return end
+        local cx=GetCursorPosition()/bar:GetEffectiveScale()
+        local pct=math.max(0,math.min(1,(cx-left-8)/math.max(1,width-16)))
+        local v=clamp(minV+pct*(maxV-minV))
+        local a,b=lo,hi
+        if upper and lo==hi and v<lo then lo=v
+        elseif upper and lo==hi and v>hi then hi=v
+        elseif which==upper and upper then hi=math.max(lo,v)
+        else lo=upper and math.min(v,hi) or v end
+        if lo~=a or hi~=b then
             sync()
-            if onChange then onChange(cur) end
+            if onChange then if upper then onChange(lo,hi) else onChange(lo) end end
         end
     end
-
-    thumb:SetScript("OnMouseDown", function(self) self:SetScript("OnUpdate", updateFromCursor) end)
-    thumb:SetScript("OnMouseUp", function(self) self:SetScript("OnUpdate", nil) end)
-    thumb:HookScript("OnHide",function(self) self:SetScript("OnUpdate",nil) end)
+    for _,b in ipairs(upper and {lower,upper} or {lower}) do
+        b:SetScript("OnMouseDown",function(self) update(self);self:SetScript("OnUpdate",function() update(self) end) end)
+        b:SetScript("OnMouseUp",function(self) self:SetScript("OnUpdate",nil) end)
+        b:HookScript("OnHide",function(self) self:SetScript("OnUpdate",nil) end)
+    end
     bar:EnableMouse(true)
-    bar:SetScript("OnMouseDown", function() updateFromCursor() end)
-    sync()
-    wrap.SetValue=function(_,v) cur=math.max(minV,math.min(maxV,v));sync() end
-    wrap.GetValue=function() return cur end
-    return wrap
-end
-
--- Двойной RangeSlider — идентичная геометрия и размер бегунков с UI_Slider!
-local function UI_RangeSlider(parent, width, label, minV, maxV, lo, hi, onChange)
-    local wrap = UI.Frame("Frame", nil, parent)
-    wrap:SetSize(width, 46)
-    local native = IsNative()
-    local p = native and nil or Pal()
-
-    local lbl = MakeLabel(wrap, label, 12, native and { 1, 0.82, 0 } or p.textMain, "GameFontHighlightSmall")
-    lbl:SetPoint("TOPLEFT", 0, 0)
-    local valText = MakeLabel(wrap, tostring(lo) .. "-" .. tostring(hi), 12, native and { 1, 1, 1 } or p.textMain, "GameFontHighlightSmall")
-    valText:SetPoint("TOPRIGHT", 0, 0)
-
-    local bar = UI.Frame("Frame", nil, wrap)
-    bar:SetSize(width, 24)
-    bar:SetPoint("BOTTOMLEFT", 0, 0)
-
-    local fill = bar:CreateTexture(nil, "BORDER")
-    if native then
-        bar:SetBackdrop({
-            bgFile = "Interface\\Buttons\\UI-SliderBar-Background",
-            edgeFile = "Interface\\Buttons\\UI-SliderBar-Border",
-            tile = true, tileSize = 8, edgeSize = 8,
-            insets = { left = 3, right = 3, top = 7, bottom = 7 },
-        })
-        fill:SetHeight(4)
-        SetSolid(fill, { 0.85, 0.68, 0.12, 0.9 })
-    else
-        local track = bar:CreateTexture(nil, "BACKGROUND")
-        track:SetHeight(5)
-        track:SetPoint("LEFT", 0, 0)
-        track:SetPoint("RIGHT", 0, 0)
-        SetSolid(track, p.bdSubtle)
-        fill:SetHeight(5)
-        SetSolid(fill, p.accent)
-    end
-
-    local thumbSize = native and 24 or 16
-    local function makeThumb()
-        local t = UI.Frame("Button", nil, bar)
-        t:SetSize(thumbSize, thumbSize)
-        local tex = t:CreateTexture(nil, "OVERLAY")
-        tex:SetAllPoints()
-        if native then
-            tex:SetTexture("Interface\\Buttons\\UI-SliderBar-Button-Horizontal")
+    bar:SetScript("OnMouseDown",function()
+        if not upper then update(lower)
         else
-            tex:SetTexture(MEDIA .. "circle")
-            tex:SetVertexColor(p.accent[1], p.accent[2], p.accent[3], 1)
+            local left=bar:GetLeft()
+            if not left then return end
+            local cx=GetCursorPosition()/bar:GetEffectiveScale()-left-8
+            update(math.abs(cx-x(lo))<math.abs(cx-x(hi)) and lower or upper)
         end
-        return t
-    end
-
-    local thumbLo = makeThumb()
-    local thumbHi = makeThumb()
-    local curLo, curHi = lo, hi
-
-    local function sync()
-        local usable = width - thumbSize
-        local x1 = ((curLo - minV) / (maxV - minV)) * usable
-        local x2 = ((curHi - minV) / (maxV - minV)) * usable
-        thumbLo:ClearAllPoints(); thumbLo:SetPoint("LEFT", bar, "LEFT", x1, 0)
-        thumbHi:ClearAllPoints(); thumbHi:SetPoint("LEFT", bar, "LEFT", x2, 0)
-        fill:ClearAllPoints()
-        fill:SetPoint("LEFT", bar, "LEFT", x1 + thumbSize / 2, 0)
-        fill:SetWidth(math.max(1, x2 - x1))
-        valText:SetText(tostring(curLo) .. "-" .. tostring(curHi))
-    end
-
-    local function bindDrag(thumb, isLo)
-        thumb:SetScript("OnMouseDown", function(self)
-            self:SetScript("OnUpdate", function()
-                local cx = GetCursorPosition() / bar:GetEffectiveScale()
-                local left = bar:GetLeft()
-                local pct = math.max(0, math.min(1, (cx - left - thumbSize / 2) / (width - thumbSize)))
-                local v = math.floor(minV + pct * (maxV - minV) + 0.5)
-                if isLo then curLo = math.min(v, curHi) else curHi = math.max(v, curLo) end
-                sync()
-                if onChange then onChange(curLo, curHi) end
-            end)
-        end)
-        thumb:SetScript("OnMouseUp", function(self) self:SetScript("OnUpdate", nil) end)
-        thumb:HookScript("OnHide",function(self) self:SetScript("OnUpdate",nil) end)
-    end
-    bindDrag(thumbLo, true)
-    bindDrag(thumbHi, false)
+    end)
+    UI.OnTheme(frame,paint)
     sync()
-    wrap.SetValues=function(_,a,b)
-        curLo=math.max(minV,math.min(maxV,a))
-        curHi=math.max(curLo,math.min(maxV,b))
-        sync()
+    if upper then
+        frame.SetValues=function(_,a,b) lo=clamp(a);hi=math.max(lo,clamp(b));sync() end
+        frame.GetValues=function() return lo,hi end
+    else
+        frame.SetValue=function(_,v) lo=clamp(v);sync() end
+        frame.GetValue=function() return lo end
     end
-    wrap.GetValues=function() return curLo,curHi end
-    return wrap
+    return frame
 end
-
--- Селектор с каскадным подменю и автопереворотом
-UI.UI_Check = UI_Check
-UI.UI_Slider = UI_Slider
-UI.UI_RangeSlider = UI_RangeSlider
+function UI.Slider(parent,width,label,minV,maxV,step,value,onChange)
+    return slider(parent,width,label,minV,maxV,step,value,nil,onChange)
+end
+function UI.RangeSlider(parent,width,label,minV,maxV,lo,hi,onChange)
+    return slider(parent,width,label,minV,maxV,1,lo,hi,onChange)
+end
+UI.UI_Check=UI.Check;UI.UI_Slider=UI.Slider;UI.UI_RangeSlider=UI.RangeSlider

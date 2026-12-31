@@ -4,10 +4,12 @@ const repos=path.resolve(__dirname,'../..');
 const ui=path.join(repos,'kikita-wow-ui/KikitaWoWUI');
 const shared=path.join(repos,'.github/shared');
 const modules=['Core','Drawing','Buttons','Inputs','Selection','Dropdown','API'];
-let bundled='-- Generated native fallback from kikita-wow-ui. Do not edit this copy.\nif KikitaUI and KikitaUI.apiVersion==1 then return end\n';
+let bundled='-- Generated native fallback from kikita-wow-ui. Do not edit this copy.\nif KikitaUI and KikitaUI.apiVersion==1 and (KikitaUI.revision or 1)>=2 then return end\n';
 for(const name of modules){
  let code=fs.readFileSync(path.join(ui,name+'.lua'),'utf8');
- if(name==='Core')code=code.replace('local ADDON = "KikitaWoWUI"','local ADDON = (...) or "KikitaWoWUI"').replace('.. ADDON .. "\\\\Media\\\\"','.. ADDON .. "\\\\Lib\\\\"');
+ if(name==='Core')code=code.replace('UI.hasMedia=true','UI.hasMedia=false')
+   .replace('local State = UI.State or { theme="dark", density="normal" }','local State = { theme="blizzard", density="normal" }')
+   .replace('return State.theme == "blizzard"','return not UI.hasMedia or State.theme == "blizzard"');
  bundled+='\ndo\n'+code+'\nend\n';
 }
 fs.writeFileSync(path.join(shared,'UI.lua'),bundled);

@@ -131,12 +131,12 @@ local function DrawVPill(frame, fillCol, layer)
     if not frame._kuiVPill then
         local p = {}
         p.top = frame:CreateTexture(nil, lyr)
-        p.top:SetTexture(MEDIA .. "circle")
+        p.top:SetTexture(IsNative() and WHITE or MEDIA .. "circle")
         p.top:SetTexCoord(0, 1, 0, 0.5)
         p.mid = frame:CreateTexture(nil, lyr)
         p.mid:SetTexture(WHITE)
         p.bot = frame:CreateTexture(nil, lyr)
-        p.bot:SetTexture(MEDIA .. "circle")
+        p.bot:SetTexture(IsNative() and WHITE or MEDIA .. "circle")
         p.bot:SetTexCoord(0, 1, 0.5, 1)
         frame._kuiVPill = p
     end
@@ -169,17 +169,41 @@ local function MakeLabel(parent, text, size, color, fontObj)
         local font = fs:GetFont()
         fs:SetFont(font, size, "")
     end
-    if not color and not IsNative() then
+    local function paint()
         local p=Pal()
-        color=fontObj and fontObj:find("GameFontNormal",1,true) and p.gold or p.textMain
+        local c=(type(color)=="string" and (IsNative() and {1,1,1} or Pal()[color])) or color or (IsNative() and {1,0.82,0} or
+            (fontObj and fontObj:find("GameFontNormal",1,true) and p.gold or p.textMain))
+        fs:SetTextColor(c[1],c[2],c[3],c[4] or 1)
+        fs:SetShadowOffset(IsNative() and 1 or 0,IsNative() and -1 or 0)
     end
-    if color then
-        fs:SetTextColor(color[1], color[2], color[3], color[4] or 1)
-    end
-    if not IsNative() then
-        fs:SetShadowOffset(0, 0)
-    end
+    UI.OnTheme(fs,paint)
     return fs
+end
+
+local function BoxVisible(frame, visible)
+    local b=frame._kuiBox
+    if not b then return end
+    for _,t in pairs(b) do if visible then t:Show() else t:Hide() end end
+end
+
+-- The native skin and the Kikita skin share the same frame and anchors.
+local function Surface(frame,r,fill,border)
+    if IsNative() then
+        BoxVisible(frame,false)
+        frame:SetBackdrop({bgFile=WHITE,
+            edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",tile=true,tileSize=16,edgeSize=12,
+            insets={left=3,right=3,top=3,bottom=3}})
+        frame:SetBackdropColor(0.06,0.06,0.06,1)
+        frame:SetBackdropBorderColor(0.55,0.48,0.30,1)
+    else
+        frame:SetBackdrop(nil)
+        DrawRoundedBox(frame,r,fill,border)
+        BoxVisible(frame,true)
+        if not border then
+            local b=frame._kuiBox
+            for _,key in ipairs({"csTL","csTR","csBL","csBR","eTop","eBot","eL","eR"}) do b[key]:Hide() end
+        end
+    end
 end
 
 UI.SetSolid = SetSolid
@@ -188,3 +212,6 @@ UI.SetBoxBorder = SetBoxBorder
 UI.SetBoxFill = SetBoxFill
 UI.DrawVPill = DrawVPill
 UI.MakeLabel = MakeLabel
+UI.Label = MakeLabel
+UI.BoxVisible = BoxVisible
+UI.Surface = Surface
