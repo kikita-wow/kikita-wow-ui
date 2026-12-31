@@ -61,7 +61,7 @@ function UI.Dialog(name,title,width,height,subtitle)
     end)
     local heading=UI.Label(f,title,16,nil,"GameFontNormalLarge")
     heading:SetPoint("TOPLEFT",16,-16)
-    local sub=UI.Label(f,subtitle or "",12,nil,"GameFontHighlightSmall")
+    local sub=UI.Label(f,subtitle or "",12,"textMuted","GameFontHighlightSmall")
     sub:SetPoint("TOPLEFT",16,-38)
     local line=f:CreateTexture(nil,"ARTWORK")
     line:SetHeight(1)
@@ -78,14 +78,11 @@ function UI.Dialog(name,title,width,height,subtitle)
         local p=UI.Pal()
         if UI.IsNative() then
             UI.BoxVisible(f,false)
-            f:SetBackdrop({bgFile=UI.WHITE,
-                edgeFile="Interface\\DialogFrame\\UI-DialogBox-Border",tile=true,tileSize=32,edgeSize=32,
-                insets={left=11,right=12,top=12,bottom=11}})
-            f:SetBackdropColor(0.06,0.06,0.06,1)
+            UI.NativeSurface(f,true)
         else
             f:SetBackdrop(nil);UI.DrawRoundedBox(f,10,p.bgDialog,p.bdStrong);UI.BoxVisible(f,true)
         end
-        UI.SetSolid(line,UI.IsNative() and {0.55,0.48,0.30,1} or p.bdSubtle)
+        UI.DividerPaint(line)
     end)
     layoutHeader()
     f:Hide()

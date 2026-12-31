@@ -1,7 +1,7 @@
 local wasFallback=KikitaUI and KikitaUI.hasMedia==false
 KikitaUI = KikitaUI or {}
 KikitaUI.apiVersion=1
-KikitaUI.revision=2
+KikitaUI.revision=3
 local UI = KikitaUI
 UI.hasMedia=true
 UI.wasFallback=wasFallback
@@ -32,10 +32,13 @@ local ADDON = "KikitaWoWUI"
 local MEDIA = "Interface\\AddOns\\" .. ADDON .. "\\Media\\"
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 
-local uid = 0
 local function NextName(prefix)
-    uid = uid + 1
-    return "KUI_" .. prefix .. "_" .. uid
+    local name
+    repeat
+        UI._uid=(UI._uid or 0)+1
+        name="KUI_"..prefix.."_"..UI._uid
+    until not _G[name]
+    return name
 end
 
 -- =============================================================================
@@ -163,5 +166,6 @@ function UI.OnTheme(frame, paint)
     paint(frame)
 end
 function UI.RefreshTheme()
+    if UI.CloseAllMenus then UI.CloseAllMenus() end
     for frame,paint in pairs(painters) do paint(frame) end
 end

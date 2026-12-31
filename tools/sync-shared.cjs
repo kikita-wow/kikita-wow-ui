@@ -4,7 +4,7 @@ const repos=path.resolve(__dirname,'../..');
 const ui=path.join(repos,'kikita-wow-ui/KikitaWoWUI');
 const shared=path.join(repos,'.github/shared');
 const modules=['Core','Drawing','Buttons','Inputs','Selection','Dropdown','API'];
-let bundled='-- Generated native fallback from kikita-wow-ui. Do not edit this copy.\nif KikitaUI and KikitaUI.apiVersion==1 and (KikitaUI.revision or 1)>=2 then return end\n';
+let bundled='-- Generated native fallback from kikita-wow-ui. Do not edit this copy.\nif KikitaUI and KikitaUI.apiVersion==1 and (KikitaUI.hasMedia or (KikitaUI.revision or 1)>=3) then return end\n';
 for(const name of modules){
  let code=fs.readFileSync(path.join(ui,name+'.lua'),'utf8');
  if(name==='Core')code=code.replace('UI.hasMedia=true','UI.hasMedia=false')
@@ -19,6 +19,7 @@ const consumers=[
  ['kikita-wow-who-filter',''],
  ['kikita-wow-inventory','KikitaWoWInventory'],
  ['kikita-wow-voice-input','addon/KikitaWoWVoiceInput'],
+ ['kikita-wow-advanced-login','addon/KikitaWoWAdvancedLogin'],
 ];
 for(const [repo,sub] of consumers){
  const base=path.join(repos,repo,sub),lib=path.join(base,'Lib');
@@ -41,4 +42,4 @@ const toc=path.join(ui,'KikitaWoWUI.toc');
 let text=fs.readFileSync(toc,'utf8');
 if(!text.includes('\nTransferUI.lua'))text=text.replace('API.lua','API.lua\nTransferUI.lua');
 fs.writeFileSync(toc,text);
-console.log('Native UI and shared transfer synchronized to four addons');
+console.log('Native UI and shared transfer synchronized to five addons');

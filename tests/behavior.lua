@@ -1,5 +1,5 @@
 local UI=KikitaUI
-assert(UI.apiVersion==1 and UI.revision==2 and not UI.IsNative())
+assert(UI.apiVersion==1 and UI.revision==3 and not UI.IsNative())
 local a=UI.Dialog("TestA","Первое",392,300,"Тест")
 local b=UI.Dialog("TestB","Второе",392,300)
 local input=UI.Input(a,200,"Текст")

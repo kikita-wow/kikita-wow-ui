@@ -5,7 +5,7 @@ function UI.UpdateSettings()
 end
 function UI.Open()
     if not window then
-        window=UI.Dialog("KikitaWoWUISettings","Kikita UI",392,236,"Kikita WoW UI — 0.2.0")
+        window=UI.Dialog("KikitaWoWUISettings","Kikita UI",392,236,"Kikita WoW UI — 0.2.1")
         local title=UI.Label(window,"Тема оформления",13,nil,"GameFontHighlightSmall")
         title:SetPoint("TOPLEFT",16,-66)
         theme=UI.Segmented(window,{{"dark","Тёмная"},{"light","Светлая"}},UI.State.theme,function(v) UI.SetTheme(v) end,360)

@@ -163,48 +163,70 @@ local function DrawVPill(frame, fillCol, layer)
 end
 
 local function MakeLabel(parent, text, size, color, fontObj)
-    local fs = parent:CreateFontString(nil, "OVERLAY", fontObj or "GameFontNormal")
+    local object=fontObj or "GameFontNormal"
+    local fs=parent:CreateFontString(nil,"OVERLAY",object)
     fs:SetText(text or "")
-    if size then
-        local font = fs:GetFont()
-        fs:SetFont(font, size, "")
-    end
     local function paint()
-        local p=Pal()
-        local c=(type(color)=="string" and (IsNative() and {1,1,1} or Pal()[color])) or color or (IsNative() and {1,0.82,0} or
-            (fontObj and fontObj:find("GameFontNormal",1,true) and p.gold or p.textMain))
-        fs:SetTextColor(c[1],c[2],c[3],c[4] or 1)
-        fs:SetShadowOffset(IsNative() and 1 or 0,IsNative() and -1 or 0)
+        if IsNative() then
+            fs:SetFontObject(object)
+        else
+            fs:SetFontObject(object)
+            if size then
+                local font=fs:GetFont()
+                fs:SetFont(font,size,"")
+            end
+            local p=Pal()
+            local c=type(color)=="string" and p[color] or color
+            c=c or (object:find("GameFontNormal",1,true) and p.gold or p.textMain)
+            fs:SetTextColor(c[1],c[2],c[3],c[4] or 1)
+            fs:SetShadowOffset(0,0)
+        end
     end
+    fs.SetTone=function(_,tone) color=tone;paint() end
     UI.OnTheme(fs,paint)
     return fs
 end
 
-local function BoxVisible(frame, visible)
-    local b=frame._kuiBox
-    if not b then return end
-    for _,t in pairs(b) do if visible then t:Show() else t:Hide() end end
+local function BoxVisible(frame,visible)
+    local box=frame._kuiBox
+    if not box then return end
+    for _,t in pairs(box) do if visible then t:Show() else t:Hide() end end
 end
 
--- The native skin and the Kikita skin share the same frame and anchors.
+-- Native surfaces use the unmodified Blizzard textures.
+local function NativeSurface(frame,dialog)
+    frame:SetBackdrop({
+        bgFile=dialog and "Interface\\DialogFrame\\UI-DialogBox-Background" or "Interface\\Tooltips\\UI-Tooltip-Background",
+        edgeFile=dialog and "Interface\\DialogFrame\\UI-DialogBox-Border" or "Interface\\Tooltips\\UI-Tooltip-Border",
+        tile=true,tileSize=dialog and 32 or 16,edgeSize=dialog and 32 or 12,
+        insets=dialog and {left=11,right=12,top=12,bottom=11} or {left=3,right=3,top=3,bottom=3}
+    })
+    frame:SetBackdropColor(1,1,1,1)
+    frame:SetBackdropBorderColor(1,1,1,1)
+end
 local function Surface(frame,r,fill,border)
     if IsNative() then
         BoxVisible(frame,false)
-        frame:SetBackdrop({bgFile=WHITE,
-            edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",tile=true,tileSize=16,edgeSize=12,
-            insets={left=3,right=3,top=3,bottom=3}})
-        frame:SetBackdropColor(0.06,0.06,0.06,1)
-        frame:SetBackdropBorderColor(0.55,0.48,0.30,1)
+        NativeSurface(frame,false)
     else
         frame:SetBackdrop(nil)
         DrawRoundedBox(frame,r,fill,border)
         BoxVisible(frame,true)
         if not border then
             local b=frame._kuiBox
-            for _,key in ipairs({"csTL","csTR","csBL","csBR","eTop","eBot","eL","eR"}) do b[key]:Hide() end
+            for _,k in ipairs({"csTL","csTR","csBL","csBR","eTop","eBot","eL","eR"}) do b[k]:Hide() end
         end
     end
 end
+function UI.DividerPaint(line)
+    if IsNative() then
+        line:SetTexture("Interface\\FriendsFrame\\UI-FriendsFrame-OnlineDivider")
+        line:SetVertexColor(1,1,1,1)
+    else
+        SetSolid(line,Pal().bdSubtle)
+    end
+end
+UI.NativeSurface=NativeSurface
 
 UI.SetSolid = SetSolid
 UI.DrawRoundedBox = DrawRoundedBox
