@@ -1,7 +1,7 @@
 {
   "name": "kikita-wow-ui",
   "private": true,
-  "scripts": {"test": "node tests/check.cjs"},
+  "scripts": {"test": "node tests/check.cjs && node tests/locale.cjs"},
   "devDependencies": {
     "fengari": "^0.1.5",
     "luaparse": "^0.3.1"

@@ -1,20 +1,32 @@
 ## Interface: 30300
 ## Title: Kikita WoW UI
 ## Notes: Shared UI components and gallery. /kui
+## Notes-ruRU: Общие компоненты и тема интерфейса. /kui
 ## Author: Kikita Labs
-## Version: 0.2.1
+## Version: 1.0.0
+## X-Kikita-ID: ui
 ## SavedVariables: KikitaWoWUIDB
 
+Locale.lua
+Locale-enUS.lua
+Locale-ruRU.lua
+Locales\enUS.lua
+Locales\ruRU.lua
 Json.lua
 SettingsIO.lua
 Core.lua
-Drawing.lua
-Buttons.lua
-Inputs.lua
-Selection.lua
-Dropdown.lua
-API.lua
+Skins\Kikita.lua
+Skins\Native.lua
+Widgets\Buttons.lua
+Widgets\Inputs.lua
+Widgets\Selection.lua
+Widgets\Menu.lua
+Widgets\Scroll.lua
+Widgets\Data.lua
+Widgets\Feedback.lua
+Widgets\Window.lua
 TransferUI.lua
 Settings.lua
+SettingsWindow.lua
 Transfer.lua
 Gallery.lua

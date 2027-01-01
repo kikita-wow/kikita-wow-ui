@@ -1,3 +1,5 @@
+local _,NS=...
+local L=NS and NS.L or function(key) return key end
 local UI=KikitaUI
 local themes={blizzard=true,dark=true,light=true}
 local densities={compact=true,normal=true,large=true}
@@ -5,16 +7,16 @@ local locked=false
 function UI.CanSavePreferences() return not locked end
 local function validate(data)
     if type(data)~="table" or not themes[data.theme] or not densities[data.density] then
-        return nil,"UI ожидает допустимые тему и плотность"
+        return nil,L("error.values")
     end
     return {theme=data.theme,density=data.density}
 end
 function UI.ExportSettings()
-    if locked then error("Сохранённая схема UI не поддерживается. Исходные данные сохранены.") end
+    if locked then error(L("error.locked")) end
     return {theme=UI.State.theme,density=UI.State.density}
 end
 local function apply(data)
-    if locked then return nil,"Сохранённая схема UI не поддерживается." end
+    if locked then return nil,L("error.lockedShort") end
     UI.State.theme,UI.State.density=data.theme,data.density
     KikitaWoWUIDB={settingsVersion=1,appearanceVersion=2,theme=data.theme,density=data.density}
     UI.RefreshTheme()
@@ -22,22 +24,22 @@ local function apply(data)
     return true
 end
 function UI.SetTheme(theme)
-    if not themes[theme] then return nil,"Неизвестная тема" end
+    if not themes[theme] then return nil,L("error.theme") end
     return apply({theme=theme,density=UI.State.density})
 end
 function UI.PrepareImport(data,schema)
-    if locked then return nil,"Сохранённая схема UI не поддерживается." end
-    if schema~=1 then return nil,"Неподдерживаемая схема UI" end
+    if locked then return nil,L("error.lockedShort") end
+    if schema~=1 then return nil,L("error.schema") end
     local normalized,reason=validate(data)
     if not normalized then return nil,reason end
     local before=UI.ExportSettings()
     return {
-        summary="UI — тема "..normalized.theme..", плотность "..normalized.density,
+        summary=L("import.summary",normalized.theme,normalized.density),
         apply=function()
-            if InCombatLockdown() then return nil,"Импорт недоступен в бою" end
+            if InCombatLockdown() then return nil,L("error.combat") end
             local current=UI.ExportSettings()
             if current.theme~=before.theme or current.density~=before.density then
-                return nil,"Настройки изменились. Проверьте импорт заново."
+                return nil,L("error.changed")
             end
             return apply(normalized)
         end,
@@ -64,13 +66,13 @@ events:SetScript("OnEvent",function(self,_,name)
             UI.RefreshTheme()
         else
             locked=true
-            DEFAULT_CHAT_FRAME:AddMessage("Kikita WoW UI — настройки не распознаны. Исходные данные сохранены.")
+            DEFAULT_CHAT_FRAME:AddMessage(L("error.unreadable"))
         end
     end
 end)
 KikitaAddonsRegistry=KikitaAddonsRegistry or {}
 KikitaAddonsRegistry.ui={
-    addon="KikitaWoWUI",title="Kikita WoW UI",description="Тема и общие компоненты интерфейса",
+    addon="KikitaWoWUI",title="Kikita WoW UI",description=L("addon.description"),
     settingsVersion=1,open=function() UI.Open() end,
     exportSettings=UI.ExportSettings,prepareImport=UI.PrepareImport,
 }

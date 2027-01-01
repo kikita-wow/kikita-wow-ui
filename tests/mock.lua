@@ -3,6 +3,7 @@ unpack=unpack or table.unpack
 combat=false
 function InCombatLockdown() return combat end
 function IsAddOnLoaded(name) return name=="KikitaWoWUI" end
+function GetLocale() return "ruRU" end
 function GetAddOnMetadata() return "0.2.1" end
 function GetCursorPosition() return 0,0 end
 function IsAltKeyDown() return false end
@@ -90,7 +91,7 @@ function methods:GetStringWidth()
 end
 function methods:GetStringHeight() return 14 end
 function methods:GetFont() return unpack(self.fontSpec or {"Font",12,""}) end
-function methods:SetFont(...) self.fontSpec={...} end
+function methods:SetFont(...) self.fontSpec={...};return 1 end
 function methods:SetFontObject(obj) self.fontObject=obj;self.textColor=nil;self.shadow=nil end
 function methods:SetTextColor(...) self.textColor={...} end
 function methods:GetTextColor() return unpack(self.textColor or {1,1,1,1}) end
@@ -125,6 +126,11 @@ function methods:UnlockHighlight() self.highlight=false end
 function methods:GetFrameLevel() return self.level end
 function methods:SetFrameLevel(n) self.level=n end
 function methods:GetEffectiveScale() return 1 end
+function methods:SetScale(v) self.scale=v end
+function methods:GetScale() return self.scale or 1 end
+function methods:SetSpacing(v) self.spacing=v end
+function methods:IsVisible() local f=self;while f do if not f.shown then return false end f=f.parent end return true end
+function methods:GetNumPoints() return #self.points end
 function methods:GetCenter() return self.x or 500,self.y or 384 end
 function methods:GetLeft() return 0 end
 function methods:GetRight() return self.w end
@@ -159,3 +165,30 @@ UIParent:SetSize(1000,768)
 DEFAULT_CHAT_FRAME=CreateFrame("Frame")
 function DEFAULT_CHAT_FRAME:AddMessage() end
 GameTooltip=CreateFrame("GameTooltip")
+
+-- Client API used by the new kit, on top of the copied 3.3.5 frame model.
+math.atan2=math.atan2 or math.atan
+CANCEL,ACCEPT,SEARCH="Cancel","Accept","Search"
+Minimap=CreateFrame("Frame","Minimap");Minimap:SetSize(140,140)
+function GetItemQualityColor() return 1,1,1 end
+StaticPopupDialogs={}
+function StaticPopup_Show(which) popupShown=which end
+function EasyMenu(list,host,anchor) easyMenu={list=list,host=host,anchor=anchor} end
+local probe=getmetatable(UIParent).__index
+local methods
+for i=1,10 do
+    local name,value=debug.getupvalue(probe,i)
+    if name=="methods" then methods=value end
+end
+function methods:SetBlendMode(v) self.blend=v end
+function methods:GetCheckedTexture() return nil end
+function methods:CreateAnimationGroup()
+    local group={playing=false}
+    function group:CreateAnimation() return {SetDegrees=function() end,SetDuration=function() end} end
+    function group:SetLooping() end
+    function group:Play() self.playing=true end
+    function group:Stop() self.playing=false end
+    return group
+end
+function methods:SetHyperlink(v) self.link=v end
+function methods:GetStringHeight() return self.stringHeight or 14 end

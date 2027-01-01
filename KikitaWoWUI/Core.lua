@@ -1,13 +1,105 @@
+-- Kikita WoW UI. WoW 3.3.5a, Lua 5.1.
+--
+-- Components (Widgets\*.lua) own behaviour and layout and never look at the theme.
+-- Skins (Skins\*.lua) own looks: one painter per role. A new component is one widget
+-- file plus one painter in each skin.
 local wasFallback=KikitaUI and KikitaUI.hasMedia==false
-KikitaUI = KikitaUI or {}
-KikitaUI.apiVersion=1
-KikitaUI.revision=3
-local UI = KikitaUI
+KikitaUI=KikitaUI or {}
+local UI=KikitaUI
+UI.apiVersion=1
+UI.revision=5
 UI.hasMedia=true
-UI.wasFallback=wasFallback
 
-function UI.Frame(kind, name, parent, template)
-    local frame=CreateFrame(kind or "Frame", name, parent, template)
+UI.ADDON="KikitaWoWUI"
+UI.MEDIA="Interface\\AddOns\\"..UI.ADDON.."\\Media\\"
+UI.WHITE="Interface\\Buttons\\WHITE8X8"
+
+UI.State=UI.State or {theme="dark",density="normal"}
+if wasFallback then UI.State.theme="dark" end
+UI.Skins=UI.Skins or {}
+
+-- Control heights of the design system. Density is stored for export compatibility only.
+UI.SIZE={sm=28,md=34,lg=40}
+
+UI.PALETTES={
+    dark={
+        bgDialog={29/255,32/255,40/255,1},bgPanel={24/255,27/255,34/255,1},
+        bgElevated={37/255,41/255,52/255,1},bgInput={21/255,24/255,32/255,1},
+        bdStrong={67/255,73/255,90/255,1},bdSubtle={44/255,49/255,63/255,1},
+        textMain={238/255,241/255,247/255},textMuted={154/255,163/255,181/255},
+        gold={.941,.753,.353},
+        accent={.231,.510,.965,1},accentSoft={.231,.510,.965,.16},accentBd={.376,.647,.980,1},
+        ok={.133,.773,.369,1},okSoft={.133,.773,.369,.15},
+        warn={.961,.620,.043,1},warnSoft={.961,.620,.043,.16},
+        danger={.937,.267,.267,1},dangerSoft={.937,.267,.267,.16},
+        accentFill={.145,.388,.922,1},accentText={.376,.647,.980,1},
+        dangerFill={.788,.165,.165,1},dangerText={1,.541,.541,1},goldText={.941,.753,.353,1},
+        shadowPopover={0,0,0,.42},shadowDialog={0,0,0,.28},checkBg={.231,.231,.231,1},checkBd={.522,.522,.522,1},scrollThumb={.227,.251,.314,1},scrollThumbHover={.345,.376,.459,1},
+    },
+    light={
+        bgDialog={1,1,1,1},bgPanel={.953,.957,.965,1},
+        bgElevated={.945,.953,.969,1},bgInput={.973,.976,.988,1},
+        bdStrong={.612,.639,.686,1},bdSubtle={.886,.898,.925,1},
+        textMain={.067,.094,.153},textMuted={.373,.400,.459},
+        gold={.604,.404,0},
+        accent={.145,.388,.922,1},accentSoft={.145,.388,.922,.12},accentBd={.231,.510,.965,1},
+        ok={.082,.502,.239,1},okSoft={.082,.502,.239,.11},
+        warn={.706,.325,.035,1},warnSoft={.706,.325,.035,.11},
+        danger={.725,.110,.110,1},dangerSoft={.725,.110,.110,.10},
+        accentFill={.145,.388,.922,1},accentText={.114,.306,.847,1},
+        dangerFill={.725,.110,.110,1},dangerText={.647,.090,.090,1},goldText={.486,.325,0,1},
+        shadowPopover={.067,.094,.153,.16},shadowDialog={.067,.094,.153,.18},checkBg={1,1,1,1},checkBd={.463,.463,.463,1},scrollThumb={.773,.792,.831,1},scrollThumbHover={.553,.584,.647,1},
+    },
+}
+
+function UI.CtrlH(size) return UI.SIZE[size or "md"] or UI.SIZE.md end
+
+-- One kit unit is one screen pixel, as in the program and on the site: the game
+-- stretches 768 units over the screen height. Screens taller than 1440 pixels
+-- grow in proportion. The native skin keeps the size of the game's own windows.
+function UI.PixelScale()
+    if UI.IsNative() then return 1 end
+    local size=GetCVar and GetCVar("gxResolution")
+    local height=size and tonumber(size:match("x(%d+)"))
+    if not height or height<=0 then return 1 end
+    return math.max(1,height/1440)*768/(height*UIParent:GetEffectiveScale())
+end
+local scaled=UI._scaled or setmetatable({},{__mode="k"})
+UI._scaled=scaled
+-- fit: shrink a window that would not fit on a small screen.
+function UI.ApplyScale(frame)
+    local s=UI.PixelScale()
+    local w,h=frame:GetWidth() or 0,frame:GetHeight() or 0
+    if scaled[frame]=="fit" and s~=1 and w>0 and h>0 then
+        s=math.min(s,(UIParent:GetWidth()-16)/w,(UIParent:GetHeight()-16)/h)
+    end
+    frame:SetScale(s)
+end
+-- Every top-level frame of the kit is registered here.
+function UI.Scaled(frame,fit)
+    scaled[frame]=fit and "fit" or true
+    UI.ApplyScale(frame)
+end
+function UI.RefreshScale()
+    for frame in pairs(scaled) do UI.ApplyScale(frame) end
+end
+function UI.IsNative() return not UI.hasMedia or UI.State.theme=="blizzard" end
+function UI.Pal() return UI.PALETTES[UI.State.theme] or UI.PALETTES.dark end
+function UI.SkinName() return UI.IsNative() and "native" or "kikita" end
+function UI.Skin() return UI.Skins[UI.SkinName()] end
+
+function UI.NextName(prefix)
+    local name
+    repeat
+        UI._uid=(UI._uid or 0)+1
+        name="KUI_"..prefix.."_"..UI._uid
+    until not _G[name]
+    return name
+end
+
+-- The only CreateFrame of the ecosystem. Clicking any control raises its dialog.
+function UI.Frame(kind,name,parent,template)
+    local frame=CreateFrame(kind or "Frame",name,parent,template)
     if kind=="Button" or kind=="CheckButton" or kind=="EditBox" or kind=="ScrollFrame" then
         frame:HookScript("OnMouseDown",function(self)
             local p=self
@@ -19,153 +111,128 @@ function UI.Frame(kind, name, parent, template)
     end
     return frame
 end
--- =============================================================================
---  KikitaUIWorkspace (WoW 3.3.5a / Interface 30300)
---  Полная визуальная песочница всех компонентов UI Kit с живым переключением:
---    1. Blizzard (нативные шаблоны игры)
---    2. Kikita Dark (современная тёмная тема со скруглениями)
---    3. Kikita Light (светлая тема со скруглениями)
---  Команда в игре: /kui
--- =============================================================================
 
-local ADDON = "KikitaWoWUI"
-local MEDIA = "Interface\\AddOns\\" .. ADDON .. "\\Media\\"
-local WHITE = "Interface\\Buttons\\WHITE8X8"
-
-local function NextName(prefix)
-    local name
-    repeat
-        UI._uid=(UI._uid or 0)+1
-        name="KUI_"..prefix.."_"..UI._uid
-    until not _G[name]
-    return name
+-- A child that draws above the parent's textures and stock children.
+function UI.Overlay(parent,lift)
+    local f=UI.Frame("Frame",nil,parent)
+    f:SetAllPoints(parent)
+    f:SetFrameLevel(parent:GetFrameLevel()+(lift or 2))
+    return f
 end
 
--- =============================================================================
---  Состояние и токены тем
--- =============================================================================
-local State = UI.State or { theme="dark", density="normal" }
-if UI.wasFallback then State.theme="dark";UI.wasFallback=nil end
-
-local SIZE = {
-    sm = 28,
-    md = 34,
-    lg = 40,
-}
-
--- Токены плотности (как в Material / Ant Design):
---   compact: контролы sm (26), отступы x0.75
---   normal:  контролы md (32), отступы x1.00
---   large:   контролы lg (38), отступы x1.25
-local DENSITY = {
-    compact = { ctrl = "sm", mul = 0.75 },
-    normal  = { ctrl = "md", mul = 1.00 },
-    large   = { ctrl = "lg", mul = 1.25 },
-}
-
-local function CurDensity()
-    return DENSITY[State.density] or DENSITY.normal
-end
-
-local function CtrlSizeKey(override)
-    return override or "md"
-end
-
-local function CtrlH(override)
-    return SIZE[CtrlSizeKey(override)] or SIZE.md
-end
-
--- Округление до целого пикселя, чтобы линии и шрифты в WoW не мылились
-local function Sp(px)
-    return math.floor(px * CurDensity().mul + 0.5)
-end
-
-local SPACE = {
-    xs = function() return Sp(4) end,
-    sm = function() return Sp(8) end,
-    md = function() return Sp(12) end,
-    lg = function() return Sp(16) end,
-    xl = function() return Sp(24) end,
-}
-
-local PALETTES = {
-    dark = {
-        bgDialog   = { 29/255, 32/255, 40/255, 1 },
-        bgPanel    = { 24/255, 27/255, 34/255, 1 },
-        bgElevated = { 37/255, 41/255, 52/255, 1 },
-        bgInput    = { 21/255, 24/255, 32/255, 1 },
-        bdStrong   = { 67/255, 73/255, 90/255, 1 },
-        bdSubtle   = { 44/255, 49/255, 63/255, 1 },
-        textMain   = { 238/255, 241/255, 247/255 },
-        textMuted  = { 154/255, 163/255, 181/255 },
-        gold       = { 0.941, 0.753, 0.353 },
-        accent     = { 0.231, 0.510, 0.965, 1.00 },
-        accentSoft = { 0.231, 0.510, 0.965, 0.18 },
-        accentBd   = { 0.376, 0.647, 0.980, 1.00 },
-        ok         = { 0.133, 0.773, 0.369, 1.00 },
-        okSoft     = { 0.133, 0.773, 0.369, 0.16 },
-        warn       = { 0.961, 0.620, 0.043, 1.00 },
-        warnSoft   = { 0.961, 0.620, 0.043, 0.17 },
-        danger     = { 0.937, 0.267, 0.267, 1.00 },
-        dangerSoft = { 0.937, 0.267, 0.267, 0.17 },
-    },
-    light = {
-        bgDialog   = { 1.000, 1.000, 1.000, 0.98 },
-        bgPanel    = { 0.953, 0.957, 0.965, 1.00 },
-        bgElevated = { 0.945, 0.953, 0.969, 1.00 },
-        bgInput    = { 0.973, 0.976, 0.988, 1.00 },
-        bdStrong   = { 0.612, 0.639, 0.686, 1.00 },
-        bdSubtle   = { 0.886, 0.898, 0.925, 1.00 },
-        textMain   = { 0.067, 0.094, 0.153 },
-        textMuted  = { 0.373, 0.400, 0.459 },
-        gold       = { 0.604, 0.404, 0.000 },
-        accent     = { 0.145, 0.388, 0.922, 1.00 },
-        accentSoft = { 0.145, 0.388, 0.922, 0.13 },
-        accentBd   = { 0.231, 0.510, 0.965, 1.00 },
-        ok         = { 0.082, 0.502, 0.239, 1.00 },
-        okSoft     = { 0.082, 0.502, 0.239, 0.12 },
-        warn       = { 0.706, 0.325, 0.035, 1.00 },
-        warnSoft   = { 0.706, 0.325, 0.035, 0.12 },
-        danger     = { 0.725, 0.110, 0.110, 1.00 },
-        dangerSoft = { 0.725, 0.110, 0.110, 0.11 },
-    },
-}
-
-
-
-local function IsNative()
-    return State.theme == "blizzard"
-end
-
-local function Pal()
-    return PALETTES[State.theme] or PALETTES.dark
-end
-
-UI.ADDON = ADDON
-UI.MEDIA = MEDIA
-UI.WHITE = WHITE
-UI.NextName = NextName
-UI.State = State
-UI.SIZE = SIZE
-UI.DENSITY = DENSITY
-UI.CurDensity = CurDensity
-UI.CtrlSizeKey = CtrlSizeKey
-UI.CtrlH = CtrlH
-UI.Sp = Sp
-UI.SPACE = SPACE
-UI.PALETTES = PALETTES
-UI.IsNative = IsNative
-UI.Pal = Pal
-
--- Repaint existing frames in place. No controls, edit boxes or scroll children
--- are replaced when preferences change.
-local painters = UI._painters or setmetatable({}, {__mode="k"})
+-- Repaint existing frames in place: no control is created anew on a theme change.
+local painters=UI._painters or setmetatable({},{__mode="k"})
 UI._painters=painters
-function UI.OnTheme(frame, paint)
-    painters[frame] = paint
+function UI.OnTheme(frame,paint)
+    painters[frame]=paint
     paint(frame)
 end
+-- Every frame that holds skin regions, including children that have no painter of their own.
+local owners=UI._owners or setmetatable({},{__mode="k"})
+UI._owners=owners
 function UI.RefreshTheme()
     if UI.CloseAllMenus then UI.CloseAllMenus() end
+    local name=UI.SkinName()
+    for frame in pairs(owners) do
+        if not frame.kuiSurface then UI.Isolate(frame,name) end
+    end
     for frame,paint in pairs(painters) do paint(frame) end
+    UI.RefreshScale()
+end
+-- The client keeps a font, color and shadow set by hand even after SetFontObject
+-- with the same object, so copy them back from the font object.
+function UI.StockFont(fs,object)
+    fs:SetFontObject(object)
+    local o=_G[object]
+    if o and o.GetFont then
+        fs:SetFont(o:GetFont())
+        fs:SetTextColor(o:GetTextColor())
+        fs:SetShadowColor(o:GetShadowColor())
+        fs:SetShadowOffset(o:GetShadowOffset())
+    end
+end
+
+-- Regions that belong to one skin only (textures, stock template children).
+-- They are created on first use and hidden while the other skin is active.
+function UI.Part(frame,skin,key,create)
+    local parts=frame.kuiParts
+    if not parts then parts={kikita={},native={}};frame.kuiParts=parts;owners[frame]=true end
+    local part=parts[skin][key]
+    if not part then part=create(frame);parts[skin][key]=part end
+    return part
+end
+function UI.Isolate(frame,skin)
+    if frame.kuiBackdrop and skin~="native" then frame:SetBackdrop(nil);frame.kuiBackdrop=false end
+    local parts=frame.kuiParts
+    if not parts then return end
+    for _,part in pairs(parts[skin=="native" and "kikita" or "native"]) do part:Hide() end
+end
+
+-- Ties a frame to a role. The returned state table is what the painter reads.
+function UI.Widget(frame,role,state)
+    local s=state or {}
+    frame.kui=s
+    local function paint()
+        local name=UI.SkinName()
+        UI.Isolate(frame,name)
+        local painter=UI.Skins[name][role]
+        if painter then painter(frame,s) end
+    end
+    frame.Refresh=paint
+    return s,paint
+end
+
+-- Hover, press and disabled state for anything clickable.
+-- 3.3.5a buttons have no SetEnabled, so widgets provide it here.
+function UI.Interactive(frame,s,paint)
+    frame:HookScript("OnEnter",function() s.hover=true;paint() end)
+    frame:HookScript("OnLeave",function() s.hover=false;s.down=false;paint() end)
+    frame:HookScript("OnMouseDown",function() s.down=true;paint() end)
+    frame:HookScript("OnMouseUp",function() s.down=false;paint() end)
+    frame:HookScript("OnHide",function() s.hover=false;s.down=false;paint() end)
+    frame:HookScript("OnEnable",function() s.disabled=false;paint() end)
+    frame:HookScript("OnDisable",function() s.disabled=true;s.hover=false;s.down=false;paint() end)
+    frame.SetEnabled=function(self,enabled)
+        s.disabled=not enabled
+        if enabled then self:Enable() else self:Disable() end
+        paint()
+    end
+end
+
+-- Text with a palette tone. Stock fonts and colors are kept by the native skin.
+function UI.Text(fs,tone,size,object)
+    fs.kuiTone=tone
+    fs.kuiSize=size or fs.kuiSize
+    fs.kuiObject=object or fs.kuiObject or "GameFontHighlightSmall"
+    UI.Skin().text(fs)
+end
+
+function UI.Label(parent,text,size,color,fontObject)
+    local fs=parent:CreateFontString(nil,"OVERLAY",fontObject or "GameFontNormal")
+    fs:SetText(text or "")
+    fs.kuiTone,fs.kuiSize,fs.kuiObject=color,size,fontObject or "GameFontNormal"
+    fs.SetTone=function(self,tone) self.kuiTone=tone;UI.Skin().text(self) end
+    UI.OnTheme(fs,function(self) UI.Skin().text(self) end)
+    return fs
+end
+
+function UI.Surface(frame,radius,fill,border)
+    local name=UI.SkinName()
+    UI.Isolate(frame,name)
+    frame.kuiSurface=true
+    UI.Skins[name].surface(frame,radius,fill,border)
+end
+
+function UI.SetSolid(texture,c)
+    texture:SetTexture(UI.WHITE)
+    texture:SetVertexColor(c[1],c[2],c[3],c[4] or 1)
+end
+
+function UI.DividerPaint(line) UI.Skin().divider(line) end
+
+function UI.Divider(parent)
+    local line=parent:CreateTexture(nil,"ARTWORK")
+    line:SetHeight(1)
+    UI.OnTheme(line,UI.DividerPaint)
+    return line
 end
