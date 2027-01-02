@@ -12,6 +12,7 @@ const locales=['Locale.lua',...fs.readdirSync(shared).filter(n=>/^Locale-\w+\.lu
 const libFiles=[...locales,'UI.lua','Json.lua','SettingsIO.lua','TransferUI.lua'];
 function swap(code,from,to){if(!code.includes(from))throw Error('Missing in Core: '+from);return code.replace(from,to)}
 // The native fallback: the same widgets with the plain game skin and no addon media.
+// It has no size setting and uses L: the game's thin font is hard to read at M.
 function bundle(){
  // The copy replaces an older kit: the guard follows the revision in Core.
  const revision=read(path.join(ui,'Core.lua')).match(/UI\.revision=(\d+)/)[1];
@@ -23,7 +24,7 @@ function bundle(){
   let code=read(path.join(ui,name+'.lua'));
   if(name==='Core'){
    code=swap(code,'UI.hasMedia=true','UI.hasMedia=false');
-   code=swap(code,'UI.State=UI.State or {theme="dark",density="normal"}','UI.State={theme="blizzard",density="normal"}');
+   code=swap(code,'UI.State=UI.State or {theme="dark",density="normal"}','UI.State={theme="blizzard",density="large"}');
   }
   out+='\ndo\n'+code+'\nend\n';
  }

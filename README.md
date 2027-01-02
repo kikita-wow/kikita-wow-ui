@@ -1,4 +1,4 @@
-# Kikita WoW UI 1.2.1
+# Kikita WoW UI 1.2.2
 
 Общий набор интерфейса Kikita для WoW 3.3.5a (Interface 30300, Lua 5.1): те же цвета, размеры и состояния, что в программе Kikita WoW.
 

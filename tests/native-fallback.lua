@@ -20,7 +20,7 @@ UI.ADDON="KikitaWoWUI"
 UI.MEDIA="Interface\\AddOns\\"..UI.ADDON.."\\Media\\"
 UI.WHITE="Interface\\Buttons\\WHITE8X8"
 
-UI.State={theme="blizzard",density="normal"}
+UI.State={theme="blizzard",density="large"}
 if wasFallback then UI.State.theme="dark" end
 UI.Skins=UI.Skins or {}
 
@@ -2202,12 +2202,15 @@ if not UI._sessionEvents then
         table.sort(pending,function(a,b) return (a.state.order or 0)<(b.state.order or 0) end)
         for _,item in ipairs(pending) do item.view.restore(item.state) end
     end)
+    -- A typed /reload goes through the console, not ReloadUI.
+    local typed=SlashCmdList and SlashCmdList.RELOAD
+    if typed then SlashCmdList.RELOAD=function(...) UI.SaveViews();return typed(...) end end
 end
 function UI.RegisterView(id,getStore,capture,restore)
     views[id]={id=id,store=getStore,capture=capture,restore=restore}
 end
-function UI.Reload()
-    if InCombatLockdown() then return nil,T("ui.reloadCombat") end
+-- Remembers the open windows so that they come back after the reload.
+function UI.SaveViews()
     local stores={}
     for _,view in pairs(views) do
         local store=view.store()
@@ -2221,6 +2224,10 @@ function UI.Reload()
         store.__kikitaView=next(states) and {version=1,states=states} or nil
     end
     UI._reloading=true
+end
+function UI.Reload()
+    if InCombatLockdown() then return nil,T("ui.reloadCombat") end
+    UI.SaveViews()
     ReloadUI()
     return true
 end

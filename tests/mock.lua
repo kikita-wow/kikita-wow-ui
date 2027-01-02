@@ -19,6 +19,7 @@ menuEntries={}
 function UIDropDownMenu_AddButton(info,level) menuEntries[#menuEntries+1]={info=info,level=level} end
 UISpecialFrames={}
 SlashCmdList={}
+SlashCmdList.RELOAD=function() consoleReloaded=true end;typedReload=true
 tinsert=table.insert
 local methods={}
 frameCount=0

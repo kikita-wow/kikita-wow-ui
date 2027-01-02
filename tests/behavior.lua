@@ -173,6 +173,11 @@ local plan=assert(UI.PrepareImport({theme="light",density="compact"},1))
 assert(plan.apply() and UI.State.theme=="light" and plan.rollback() and UI.State.theme=="dark")
 combat=true;assert(not UI.Reload());combat=false;assert(UI.Reload() and reloaded)
 
+-- A typed /reload remembers the open windows too.
+assert(typedReload)
+KikitaWoWUIDB.__kikitaView=nil;KikitaUI._reloading=nil;UI.Open()
+SlashCmdList.RELOAD("");assert(consoleReloaded and KikitaWoWUIDB.__kikitaView.states.ui)
+
 -- Motion: appearing and colour changes run to the end and then stop.
 local function advance() for _,f in ipairs(allFrames) do if f.scripts.OnUpdate and f:IsVisible() then f:Fire("OnUpdate",1) end end end
 UI.SetTheme("dark");advance()
