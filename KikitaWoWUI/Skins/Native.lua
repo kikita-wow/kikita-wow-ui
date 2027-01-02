@@ -76,6 +76,19 @@ function S.dialog(f)
     f:SetBackdropColor(.07,.06,.05,1)
 end
 function S.panel(f) dark(f,.6) end
+function S.grip(f)
+    local t=texture(f,"line","OVERLAY","Interface\\Buttons\\WHITE8X8")
+    t:ClearAllPoints();t:SetAllPoints(f)
+    t:SetVertexColor(1,.82,0,.9)
+end
+-- The stock border is only slightly rounded: a short bracket is enough.
+function S.gripcorner(f,s)
+    for _,part in ipairs({{"across",10,2},{"down",2,10}}) do
+        local t=texture(f,part[1],"OVERLAY","Interface\\Buttons\\WHITE8X8")
+        t:SetSize(part[2],part[3]);t:ClearAllPoints();t:SetPoint(s.at,f,s.at)
+        t:SetVertexColor(1,.82,0,.9)
+    end
+end
 function S.field(f,s)
     backdrop(f,false)
     f:SetBackdropColor(0,0,0,.75)

@@ -195,3 +195,4 @@ function methods:GetStringHeight() return self.stringHeight or 14 end
 
 function IsMouseButtonDown() return false end
 function MouseIsOver() return false end
+

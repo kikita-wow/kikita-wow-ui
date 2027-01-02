@@ -236,6 +236,24 @@ function S.panel(f)
     local p=UI.Pal()
     box(f,7,p.bgPanel,p.bdSubtle)
 end
+-- The lit edge of a window that can be stretched.
+function S.grip(f)
+    local t=texture(f,"line","OVERLAY")
+    t:ClearAllPoints();t:SetAllPoints(f)
+    UI.SetSolid(t,UI.Pal().accent)
+end
+-- Two thin arcs, one inside the other: as thick as the straight lines.
+function S.gripcorner(f,s)
+    local at=(s.at:find("TOP") and "T" or "B")..(s.at:find("LEFT") and "L" or "R")
+    local color=UI.Pal().accent
+    for i=0,1 do
+        local t=texture(f,"arc"..i,"OVERLAY")
+        cornerTexture(t,"stroke",at,10-i)
+        t:SetSize(10-i,10-i);t:ClearAllPoints()
+        t:SetPoint(s.at,f,s.at,s.at:find("LEFT") and i or -i,s.at:find("TOP") and -i or i)
+        tint(t,color)
+    end
+end
 -- The focus glow follows the rounded corners: two thin rounded outlines.
 local function halo(f,color)
     local visible=color[4] and color[4]>0

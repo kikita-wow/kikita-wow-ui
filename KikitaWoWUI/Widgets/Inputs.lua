@@ -56,7 +56,7 @@ function UI.Input(parent,width,text,onChange,numeric,size)
         if native then
             UI.Isolate(box,"native")
             if box.kuiBackdrop then box:SetBackdrop(nil);box.kuiBackdrop=false end
-            eb:SetSize(width-inset,math.max(20,h-8));eb:SetPoint("LEFT",box,"LEFT",inset+4,0)
+            eb:SetSize(box:GetWidth()-inset,math.max(20,h-8));eb:SetPoint("LEFT",box,"LEFT",inset+4,0)
             eb:SetTextInsets(4,6,0,0)
             eb:SetFont(font,fontSize,flags or "");eb:SetTextColor(r or 1,g or 1,b or 1,s.error and .7 or a or 1)
             eb:SetShadowOffset(1,-1)
@@ -72,6 +72,7 @@ function UI.Input(parent,width,text,onChange,numeric,size)
         end
     end
     box.Refresh=paint
+    box:HookScript("OnSizeChanged",paint)
     focusable(box,eb,s,paint)
     eb:SetScript("OnEnterPressed",function(self) self:ClearFocus();if box.onEnter then box.onEnter(self:GetText()) end end)
     eb:SetScript("OnTextChanged",function(self,user)

@@ -93,6 +93,146 @@ if not UI._scaleEvents then
     events:SetScript("OnEvent",function() UI.RefreshScale() end)
 end
 
+-- Edges and corners that stretch a window. Each lights the sides it moves.
+local GRIPS={
+    {"TOP",{"TOP"}},{"BOTTOM",{"BOTTOM"}},{"LEFT",{"LEFT"}},{"RIGHT",{"RIGHT"}},
+    {"TOPLEFT",{"TOP","LEFT"}},{"BOTTOMRIGHT",{"BOTTOM","RIGHT"}},
+    {"TOPRIGHT",{"TOP","RIGHT"}},{"BOTTOMLEFT",{"BOTTOM","LEFT"}},
+}
+local EDGE,CORNER,ROUND=6,12,10 -- ROUND: the radius of a dialog corner
+
+-- opts: store() -> the addon's own table for width and height, onResize(w,h),
+-- minWidth, minHeight (the size the window was built with by default).
+function UI.Resizable(f,opts)
+    opts=opts or {}
+    local minW,minH=opts.minWidth or f:GetWidth(),opts.minHeight or f:GetHeight()
+    local function screen(scale)
+        return math.max(minW,math.floor(UIParent:GetWidth()/scale)-16),
+            math.max(minH,math.floor(UIParent:GetHeight()/scale)-16)
+    end
+    local function clamp(v,low,high) return math.max(low,math.min(high,tonumber(v) or low)) end
+    local store=opts.store and opts.store()
+    if store and (store.width or store.height) then
+        local maxW,maxH=screen(UI.PixelScale())
+        f:SetSize(clamp(store.width,minW,maxW),clamp(store.height,minH,maxH))
+    end
+    local lines={}
+    for _,side in ipairs({"TOP","BOTTOM","LEFT","RIGHT"}) do
+        local line=UI.Frame("Frame",nil,f)
+        line:SetFrameLevel(f:GetFrameLevel()+29)
+        if side=="TOP" or side=="BOTTOM" then
+            line:SetHeight(2)
+            line:SetPoint(side.."LEFT",f,side.."LEFT",ROUND,0);line:SetPoint(side.."RIGHT",f,side.."RIGHT",-ROUND,0)
+        else
+            line:SetWidth(2)
+            line:SetPoint("TOP"..side,f,"TOP"..side,0,-ROUND);line:SetPoint("BOTTOM"..side,f,"BOTTOM"..side,0,ROUND)
+        end
+        local _,paint=UI.Widget(line,"grip")
+        UI.OnTheme(line,paint)
+        line:Hide()
+        lines[side]=line
+    end
+
+    -- The bend that joins the two lit sides of a corner.
+    local bends={}
+    for _,at in ipairs({"TOPLEFT","TOPRIGHT","BOTTOMLEFT","BOTTOMRIGHT"}) do
+        local bend=UI.Frame("Frame",nil,f)
+        bend:SetFrameLevel(f:GetFrameLevel()+29)
+        bend:SetSize(ROUND,ROUND);bend:SetPoint(at,f,at)
+        local s,paint=UI.Widget(bend,"gripcorner")
+        s.at=at
+        UI.OnTheme(bend,paint)
+        bend:Hide()
+        bends[at]=bend
+    end
+
+    -- The client's own StartSizing jumps when it misses the release of the
+    -- button (focus lost while dragging), so the size follows the cursor here.
+    local grips,sizing={},nil
+    -- A lit side includes the bends at both of its ends.
+    local function light(grip,on)
+        for _,side in ipairs(grip.sides) do if on then lines[side]:Show() else lines[side]:Hide() end end
+        for at,bend in pairs(bends) do
+            for _,side in ipairs(grip.sides) do
+                if at:find(side) then if on then bend:Show() else bend:Hide() end end
+            end
+        end
+    end
+    local function cursor()
+        local x,y=GetCursorPosition()
+        local scale=f:GetEffectiveScale()
+        return x/scale,y/scale
+    end
+    local function stop()
+        local grip=sizing
+        if not grip then return end
+        sizing=nil
+        grip:SetScript("OnUpdate",nil)
+        local saved=opts.store and opts.store()
+        if saved then saved.width,saved.height=math.floor(f:GetWidth()+.5),math.floor(f:GetHeight()+.5) end
+        if not MouseIsOver(grip) then light(grip,false) end
+    end
+    local function start(grip,point)
+        local left,top,w,h=f:GetLeft(),f:GetTop(),f:GetWidth(),f:GetHeight()
+        if not left or not top then return end
+        local x,y=cursor()
+        local maxW,maxH=screen(f:GetScale() or 1)
+        -- Anchored by the corner, the untouched sides stay where they are.
+        f:ClearAllPoints();f:SetPoint("TOPLEFT",UIParent,"BOTTOMLEFT",left,top)
+        local lastW,lastH=w,h
+        sizing=grip;light(grip,true)
+        grip:SetScript("OnUpdate",function()
+            if not IsMouseButtonDown("LeftButton") then return stop() end
+            local nowX,nowY=cursor()
+            local dx,dy=nowX-x,nowY-y
+            local width,height=w,h
+            if point:find("RIGHT") then width=clamp(w+dx,minW,maxW) elseif point:find("LEFT") then width=clamp(w-dx,minW,maxW) end
+            if point:find("TOP") then height=clamp(h+dy,minH,maxH) elseif point:find("BOTTOM") then height=clamp(h-dy,minH,maxH) end
+            if width==lastW and height==lastH then return end
+            lastW,lastH=width,height
+            f:ClearAllPoints()
+            f:SetPoint("TOPLEFT",UIParent,"BOTTOMLEFT",
+                point:find("LEFT") and left+w-width or left,point:find("TOP") and top+height-h or top)
+            f:SetSize(width,height)
+        end)
+    end
+    for _,def in ipairs(GRIPS) do
+        local point=def[1]
+        local grip=UI.Frame("Frame",nil,f)
+        grip.sides=def[2]
+        grip:SetFrameLevel(f:GetFrameLevel()+(#def[2]==2 and 31 or 30))
+        if #def[2]==2 then
+            grip:SetSize(CORNER,CORNER);grip:SetPoint(point,f,point)
+        elseif point=="TOP" or point=="BOTTOM" then
+            grip:SetHeight(EDGE)
+            grip:SetPoint(point.."LEFT",f,point.."LEFT",CORNER,0);grip:SetPoint(point.."RIGHT",f,point.."RIGHT",-CORNER,0)
+        else
+            grip:SetWidth(EDGE)
+            grip:SetPoint("TOP"..point,f,"TOP"..point,0,-CORNER);grip:SetPoint("BOTTOM"..point,f,"BOTTOM"..point,0,CORNER)
+        end
+        grip:EnableMouse(true)
+        grip:SetScript("OnEnter",function(self) if not sizing then light(self,true) end end)
+        grip:SetScript("OnLeave",function(self) if not sizing then light(self,false) end end)
+        grip:SetScript("OnMouseDown",function(self,button)
+            if button~="LeftButton" then return end
+            UI.FocusDialog(f)
+            start(self,point)
+        end)
+        grip:SetScript("OnMouseUp",stop)
+        grips[point]=grip
+    end
+    f:HookScript("OnHide",function()
+        stop()
+        for _,line in pairs(lines) do line:Hide() end
+        for _,bend in pairs(bends) do bend:Hide() end
+    end)
+    f.grips,f.bends=grips,bends
+    if opts.onResize then
+        f:HookScript("OnSizeChanged",function() opts.onResize(f:GetWidth(),f:GetHeight()) end)
+        opts.onResize(f:GetWidth(),f:GetHeight())
+    end
+end
+
 function UI.CaptureDialog(f)
     if not f or not f:IsShown() then return nil end
     local x,y=f:GetCenter()

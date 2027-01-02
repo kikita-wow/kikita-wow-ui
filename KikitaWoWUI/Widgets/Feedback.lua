@@ -33,7 +33,7 @@ function UI.Alert(parent,width,text,variant,opts)
         f.action:SetPoint("RIGHT",f,"RIGHT",-8,0)
     end
     local function fit()
-        f:SetSize(width,math.max(opts.action and 44 or 36,(f.label:GetStringHeight() or 12)+(f.title and 42 or 24)))
+        f:SetSize(f:GetWidth(),math.max(opts.action and 44 or 36,(f.label:GetStringHeight() or 12)+(f.title and 42 or 24)))
     end
     f.Set=function(_,t,v) f.label:SetText(t or "");s.variant=v or s.variant;paint();fit() end
     f:SetSize(width,36)

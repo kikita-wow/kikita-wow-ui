@@ -194,3 +194,55 @@ do
         down=false
     end
 end
+
+-- Stretching: limits, the saved size, the lit edge and the table that follows.
+do
+    local saved={}
+    local dialog=UI.Dialog("KitResize","Resize",600,400)
+    local tbl=UI.Table(dialog,400,200,{{key="a",title="A",width=100,grow=1},{key="b",title="B",width=40},{key="c",title="C"}},
+        {{id=1,a="x",b="y",c="z"}})
+    local width
+    UI.Resizable(dialog,{store=function() return saved end,onResize=function(w,h) width=w;tbl:Resize(400+w-600,200+h-400) end})
+    dialog:Show()
+    assert(width==600)
+    local down,x,y=false,0,0
+    IsMouseButtonDown=function() return down end
+    GetCursorPosition=function() return x,y end
+    local scale=dialog:GetEffectiveScale()
+    local function drag(grip,dx,dy)
+        x,y,down=500,500,true
+        grip.scripts.OnMouseDown(grip,"LeftButton")
+        grip.scripts.OnUpdate(grip,.1)
+        x,y=500+dx*scale,500+dy*scale
+        grip.scripts.OnUpdate(grip,.1)
+    end
+    local corner=dialog.grips.BOTTOMRIGHT
+    corner.scripts.OnEnter(corner)
+    local function lit() local n={};for at,bend in pairs(dialog.bends) do if bend:IsShown() then n[#n+1]=at end end;table.sort(n);return table.concat(n," ") end
+    assert(lit()=="BOTTOMLEFT BOTTOMRIGHT TOPRIGHT","both lit sides of a corner with their bends")
+    corner.scripts.OnLeave(corner);assert(lit()=="")
+    local right=dialog.grips.RIGHT
+    right.scripts.OnEnter(right);assert(lit()=="BOTTOMRIGHT TOPRIGHT","a side with both its bends")
+    right.scripts.OnLeave(right);corner.scripts.OnEnter(corner)
+    x,y,down=500,500,true
+    corner.scripts.OnMouseDown(corner,"LeftButton");corner.scripts.OnUpdate(corner,.1)
+    assert(dialog:GetWidth()==600 and dialog:GetHeight()==400,"a press alone changes nothing")
+    corner.scripts.OnMouseUp(corner)
+    drag(corner,200,-100)
+    assert(dialog:GetWidth()==800 and dialog:GetHeight()==500,"follows the cursor")
+    -- The release never arrives (focus lost): the button state ends the drag.
+    down=false;corner.scripts.OnUpdate(corner,.1)
+    assert(not corner.scripts.OnUpdate,"drag ended without OnMouseUp")
+    assert(saved.width==800 and saved.height==500 and width==800,"size is kept")
+    local left=dialog.grips.LEFT
+    drag(left,50,0);assert(dialog:GetWidth()==750,"left edge");down=false;left.scripts.OnUpdate(left,.1)
+    drag(left,-50,0);assert(dialog:GetWidth()==800);left.scripts.OnMouseUp(left)
+    GetCursorPosition=function() return 0,0 end
+    IsMouseButtonDown=function() return false end
+    assert(tbl:GetWidth()==600 and tbl.headers[1]:GetWidth()==200 and tbl.headers[2]:GetWidth()==40,"columns grow by share")
+    local again=UI.Dialog("KitResizeAgain","Resize",600,400)
+    saved.width=100
+    UI.Resizable(again,{store=function() return saved end})
+    assert(again:GetWidth()==600 and again:GetHeight()==500,"never below the built size")
+    dialog:Hide()
+end

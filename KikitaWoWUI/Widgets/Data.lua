@@ -33,6 +33,16 @@ local function virtualRows(parent,width,height,create,update)
         render()
     end
     scroll.Render=render
+    scroll.Resize=function(_,w,h)
+        width,height=w,h
+        visible=math.ceil(h/ROW)+1
+        scroll:SetSize(w,h)
+        content:SetSize(w-26,math.max(1,#data*ROW))
+        for i,row in ipairs(rows) do row:SetWidth(w-26);if i>visible then row:Hide() end end
+        scroll.scroll:UpdateScrollChildRect()
+        scroll:ScrollTo(scroll.scroll:GetVerticalScroll() or 0)
+        render()
+    end
     scroll.rows=rows
     return scroll
 end
@@ -92,7 +102,8 @@ function UI.List(parent,width,height,items,onSelect,opts)
     return list
 end
 
--- columns: {key,title,width,align,color=function(row) return {r,g,b} end}. rows: {{id,<key>=value}}. Clicking a header sorts.
+-- columns: {key,title,width,align,grow,color=function(row) return {r,g,b} end}. grow: share of
+-- the extra width after Resize (1 for columns without a width, 0 for the others). rows: {{id,<key>=value}}. Clicking a header sorts.
 function UI.Table(parent,width,height,columns,rows,onSelect,opts)
     opts=opts or {}
     local frame=UI.Frame("Frame",nil,parent)
@@ -102,8 +113,20 @@ function UI.Table(parent,width,height,columns,rows,onSelect,opts)
     local headers,body={},nil
     local fixed,flexible=0,0
     for _,c in ipairs(columns) do if c.width then fixed=fixed+c.width else flexible=flexible+1 end end
-    local widths={}
-    for i,c in ipairs(columns) do widths[i]=c.width or math.max(40,math.floor((width-26-fixed)/math.max(1,flexible))) end
+    local base,widths,grow,weight={},{},{},0
+    for i,c in ipairs(columns) do
+        base[i]=c.width or math.max(40,math.floor((width-26-fixed)/math.max(1,flexible)))
+        widths[i],grow[i]=base[i],c.grow or (c.width and 0 or 1)
+        weight=weight+grow[i]
+    end
+    local function place(row)
+        local offset=0
+        for i=1,#columns do
+            local cell=row.cells[i]
+            cell:SetPoint("LEFT",row,"LEFT",offset+8,0);cell:SetWidth(widths[i]-12)
+            offset=offset+widths[i]
+        end
+    end
     local function sorted()
         local out={}
         for i,row in ipairs(source) do out[i]=row end
@@ -162,7 +185,6 @@ function UI.Table(parent,width,height,columns,rows,onSelect,opts)
     body=virtualRows(frame,width,height-ROW,function(content,w)
         local row=newRow(content,w,event)
         row.cells={row.label}
-        local offset=0
         for i,column in ipairs(columns) do
             local cell=row.cells[i]
             if not cell then
@@ -170,10 +192,10 @@ function UI.Table(parent,width,height,columns,rows,onSelect,opts)
                 cell.kuiObject="GameFontHighlightSmall"
                 row.cells[i]=cell
             end
-            cell:SetPoint("LEFT",row,"LEFT",offset+8,0);cell:SetWidth(widths[i]-12);cell:SetHeight(14)
+            cell:SetHeight(14)
             cell:SetJustifyH(column.align or "LEFT")
-            offset=offset+widths[i]
         end
+        place(row)
         for _,event in ipairs({"OnEnter","OnLeave","OnMouseDown","OnMouseUp"}) do row:HookScript(event,tint) end
         UI.OnTheme(row,function() tint(row) end)
         return row
@@ -187,6 +209,20 @@ function UI.Table(parent,width,height,columns,rows,onSelect,opts)
     end)
     body:SetPoint("TOPLEFT",frame,"TOPLEFT",0,-ROW)
     frame.body,frame.headers=body,headers
+    local initial=width
+    frame.Resize=function(_,w,h)
+        frame:SetSize(w,h)
+        local extra,at=math.max(0,w-initial),0
+        for i,header in ipairs(headers) do
+            widths[i]=base[i]+(weight>0 and math.floor(extra*grow[i]/weight) or 0)
+            header:SetWidth(widths[i]);header:ClearAllPoints();header:SetPoint("TOPLEFT",frame,"TOPLEFT",at,0)
+            header.label:SetWidth(widths[i]-22)
+            header.Refresh()
+            at=at+widths[i]
+        end
+        for _,row in ipairs(body.rows) do place(row) end
+        body:Resize(w,h-ROW)
+    end
     frame.SetRows=function(_,nodes) source=nodes or {};refresh() end
     frame.GetSelected=function() return selected end
     frame.SetSort=function(_,key,asc) sortKey,ascending=key,asc~=false;refresh() end
