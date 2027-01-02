@@ -71,8 +71,9 @@ end
 
 function S.surface(frame) dark(frame,.6) end
 function S.divider(line)
-    line:SetTexture("Interface\\FriendsFrame\\UI-FriendsFrame-OnlineDivider")
-    line:SetVertexColor(1,1,1,1)
+    -- The stock divider art all but vanishes at one unit of height.
+    line:SetTexture(UI.WHITE)
+    line:SetVertexColor(.5,.5,.5,.5)
 end
 -- The stock dialog background is see-through; a dialog must be opaque, so keep only its border.
 function S.dialog(f)
@@ -103,7 +104,7 @@ end
 function S.button(b,s)
     b:SetAlpha(1)
     local label=b.label
-    label:GetParent():ClearAllPoints();label:GetParent():SetAllPoints(b)
+    if b.textHost then b.textHost:ClearAllPoints();b.textHost:SetAllPoints(b) end
     UI.StockFont(label,s.disabled and "GameFontDisableSmall" or (s.hover or s.selected) and "GameFontHighlightSmall" or "GameFontNormalSmall")
     local face,_,flags=label:GetFont()
     if face then label:SetFont(face,12,flags) end
@@ -119,6 +120,9 @@ function S.button(b,s)
     child:ClearAllPoints();child:SetPoint("CENTER")
     child:SetSize(b:GetWidth(),math.max(20,b:GetHeight()-inset*2))
     pressed(child,s)
+    -- Inside a scroll frame the client draws a stock button over frames above
+    -- it, so the caption has to belong to the stock button itself.
+    UI.HostCaption(b,child)
     if b.icon then
         b.icon:SetVertexColor(1,1,1,s.disabled and .4 or 1)
     end
@@ -303,8 +307,11 @@ function S.search() end
 function S.minimap(b,s)
     local back=texture(b,"back","BACKGROUND","Interface\\Minimap\\UI-Minimap-Background")
     back:SetSize(25,25);back:ClearAllPoints();back:SetPoint("TOPLEFT",2,-4);back:SetAlpha(.6)
-    local ring=texture(b,"ring","OVERLAY","Interface\\Minimap\\MiniMap-TrackingBorder")
-    ring:SetSize(54,54);ring:ClearAllPoints();ring:SetPoint("TOPLEFT",0,0)
+    -- The icon sits on a child frame, so the ring is drawn there to stay above it.
+    -- It is registered on the button, so that a change of skin hides it.
+    local ring=UI.Part(b,"native","ring",function() return b.icon:GetParent():CreateTexture(nil,"OVERLAY") end)
+    ring:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder");ring:Show()
+    ring:SetSize(54,54);ring:ClearAllPoints();ring:SetPoint("TOPLEFT",b,"TOPLEFT",0,0)
     local glow=texture(b,"glow","HIGHLIGHT","Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
     glow:SetAllPoints(b);glow:SetBlendMode("ADD")
     b.icon:SetSize(20,20);b.icon:ClearAllPoints();b.icon:SetPoint("TOPLEFT",s.down and 8 or 6,s.down and -8 or -6)

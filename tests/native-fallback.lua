@@ -1,5 +1,5 @@
 -- Generated native fallback from kikita-wow-ui. Do not edit this copy.
-if KikitaUI and KikitaUI.apiVersion==1 and (KikitaUI.revision or 1)>=6 then return end
+if KikitaUI and KikitaUI.apiVersion==1 and (KikitaUI.revision or 1)>=7 then return end
 -- An older standalone addon stays as it is; this copy gets its own table.
 if KikitaUI and KikitaUI.hasMedia then KikitaUI=nil end
 
@@ -13,7 +13,7 @@ local wasFallback=KikitaUI and KikitaUI.hasMedia==false
 KikitaUI=KikitaUI or {}
 local UI=KikitaUI
 UI.apiVersion=1
-UI.revision=6
+UI.revision=7
 UI.hasMedia=false
 
 UI.ADDON="KikitaWoWUI"
@@ -342,8 +342,9 @@ end
 
 function S.surface(frame) dark(frame,.6) end
 function S.divider(line)
-    line:SetTexture("Interface\\FriendsFrame\\UI-FriendsFrame-OnlineDivider")
-    line:SetVertexColor(1,1,1,1)
+    -- The stock divider art all but vanishes at one unit of height.
+    line:SetTexture(UI.WHITE)
+    line:SetVertexColor(.5,.5,.5,.5)
 end
 -- The stock dialog background is see-through; a dialog must be opaque, so keep only its border.
 function S.dialog(f)
@@ -374,7 +375,7 @@ end
 function S.button(b,s)
     b:SetAlpha(1)
     local label=b.label
-    label:GetParent():ClearAllPoints();label:GetParent():SetAllPoints(b)
+    if b.textHost then b.textHost:ClearAllPoints();b.textHost:SetAllPoints(b) end
     UI.StockFont(label,s.disabled and "GameFontDisableSmall" or (s.hover or s.selected) and "GameFontHighlightSmall" or "GameFontNormalSmall")
     local face,_,flags=label:GetFont()
     if face then label:SetFont(face,12,flags) end
@@ -390,6 +391,9 @@ function S.button(b,s)
     child:ClearAllPoints();child:SetPoint("CENTER")
     child:SetSize(b:GetWidth(),math.max(20,b:GetHeight()-inset*2))
     pressed(child,s)
+    -- Inside a scroll frame the client draws a stock button over frames above
+    -- it, so the caption has to belong to the stock button itself.
+    UI.HostCaption(b,child)
     if b.icon then
         b.icon:SetVertexColor(1,1,1,s.disabled and .4 or 1)
     end
@@ -574,8 +578,11 @@ function S.search() end
 function S.minimap(b,s)
     local back=texture(b,"back","BACKGROUND","Interface\\Minimap\\UI-Minimap-Background")
     back:SetSize(25,25);back:ClearAllPoints();back:SetPoint("TOPLEFT",2,-4);back:SetAlpha(.6)
-    local ring=texture(b,"ring","OVERLAY","Interface\\Minimap\\MiniMap-TrackingBorder")
-    ring:SetSize(54,54);ring:ClearAllPoints();ring:SetPoint("TOPLEFT",0,0)
+    -- The icon sits on a child frame, so the ring is drawn there to stay above it.
+    -- It is registered on the button, so that a change of skin hides it.
+    local ring=UI.Part(b,"native","ring",function() return b.icon:GetParent():CreateTexture(nil,"OVERLAY") end)
+    ring:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder");ring:Show()
+    ring:SetSize(54,54);ring:ClearAllPoints();ring:SetPoint("TOPLEFT",b,"TOPLEFT",0,0)
     local glow=texture(b,"glow","HIGHLIGHT","Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
     glow:SetAllPoints(b);glow:SetBlendMode("ADD")
     b.icon:SetSize(20,20);b.icon:ClearAllPoints();b.icon:SetPoint("TOPLEFT",s.down and 8 or 6,s.down and -8 or -6)
@@ -655,6 +662,14 @@ do
 local UI=KikitaUI
 
 -- Every clickable text control is this one. style: button, segment, tab, close, key.
+-- The native skin keeps the caption on its stock button, the full one on the overlay.
+function UI.HostCaption(b,host)
+    for _,key in ipairs({"label","hint","icon"}) do
+        local part=b[key]
+        if part then part:SetParent(host);part:SetDrawLayer("OVERLAY") end
+    end
+end
+
 local function newButton(parent,opts)
     local h=opts.height or UI.CtrlH(opts.size)
     local iconName=opts.iconName
@@ -663,6 +678,7 @@ local function newButton(parent,opts)
     b:SetSize(opts.width or (iconOnly and h or 120),h)
     local s,paint=UI.Widget(b,"button",{style=opts.style or "button",variant=opts.variant,size=opts.size,iconOnly=iconOnly})
     local over=UI.Overlay(b,2)
+    b.textHost=over
     b.label=over:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
     b.label:SetJustifyH("CENTER");b.label:SetJustifyV("MIDDLE");b.label:SetHeight(16)
     if opts.iconTex or iconName then
@@ -684,10 +700,21 @@ local function newButton(parent,opts)
             b.label:SetWidth(math.max(1,width-(b.icon and 48 or 22)))
             b.label:SetPoint("LEFT",b,"LEFT",b.icon and 37 or 11,0);b.label:Show()
             if b.icon then b.icon:ClearAllPoints();b.icon:SetPoint("LEFT",b,"LEFT",11,0);b.icon:SetSize(16,16) end
+        elseif b.hint and text=="" then
+            -- A key button without a caption: the key itself in the middle.
+            b.label:Hide()
+            b.hint:ClearAllPoints();b.hint:SetPoint("CENTER",b,"CENTER",0,0)
         elseif b.hint then
+            b.hint:ClearAllPoints();b.hint:SetPoint("RIGHT",b,"RIGHT",-13,0)
+            b.label:Show()
             b.label:SetJustifyH("LEFT")
             b.label:SetWidth(math.max(1,width-34-b.hint:GetStringWidth()))
             b.label:SetPoint("LEFT",b,"LEFT",13,0)
+        elseif b.icon and iconName=="x" and not UI.hasMedia then
+            -- The game has no cross icon of its own: a letter stands for it.
+            b.icon:Hide();b.label:SetText("X")
+            b.label:SetWidth(math.max(1,width-4))
+            b.label:SetPoint("CENTER",b,"CENTER",0,0);b.label:Show()
         elseif b.icon and (iconOnly or text=="") then
             b.icon:ClearAllPoints();b.icon:SetPoint("CENTER",b,"CENTER",0,0)
             b.label:Hide()
@@ -798,7 +825,8 @@ function UI.Keybind(parent,value,onChange,width,title)
     local button,capture
     local function shown() return current~="" and (tostring(current):gsub("(%a)%-","%1 + ")) or T("ui.keyNone") end
     local function describe(key)
-        button.hint:SetText(key);button:SetText(title or T("ui.keyTitle"));button.Refresh()
+        button.hint:SetText(key)
+        button:SetText(title==false and "" or title or T("ui.keyTitle"));button.Refresh()
     end
     local function stop()
         button.kui.capturing=false
@@ -818,7 +846,7 @@ function UI.Keybind(parent,value,onChange,width,title)
         stop()
         if onChange then onChange(current) end
     end
-    button=UI._newButton(parent,{style="key",label=title or T("ui.keyTitle"),width=width or 240,onClick=function()
+    button=UI._newButton(parent,{style="key",label=title~=false and (title or T("ui.keyTitle")) or "",width=width or 240,onClick=function()
         if InCombatLockdown() then return end
         if UI.cancelCapture then UI.cancelCapture() end
         UI.cancelCapture=stop

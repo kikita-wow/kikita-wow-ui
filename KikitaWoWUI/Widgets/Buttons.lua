@@ -1,6 +1,14 @@
 local UI=KikitaUI
 
 -- Every clickable text control is this one. style: button, segment, tab, close, key.
+-- The native skin keeps the caption on its stock button, the full one on the overlay.
+function UI.HostCaption(b,host)
+    for _,key in ipairs({"label","hint","icon"}) do
+        local part=b[key]
+        if part then part:SetParent(host);part:SetDrawLayer("OVERLAY") end
+    end
+end
+
 local function newButton(parent,opts)
     local h=opts.height or UI.CtrlH(opts.size)
     local iconName=opts.iconName
@@ -9,6 +17,7 @@ local function newButton(parent,opts)
     b:SetSize(opts.width or (iconOnly and h or 120),h)
     local s,paint=UI.Widget(b,"button",{style=opts.style or "button",variant=opts.variant,size=opts.size,iconOnly=iconOnly})
     local over=UI.Overlay(b,2)
+    b.textHost=over
     b.label=over:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
     b.label:SetJustifyH("CENTER");b.label:SetJustifyV("MIDDLE");b.label:SetHeight(16)
     if opts.iconTex or iconName then
@@ -30,10 +39,21 @@ local function newButton(parent,opts)
             b.label:SetWidth(math.max(1,width-(b.icon and 48 or 22)))
             b.label:SetPoint("LEFT",b,"LEFT",b.icon and 37 or 11,0);b.label:Show()
             if b.icon then b.icon:ClearAllPoints();b.icon:SetPoint("LEFT",b,"LEFT",11,0);b.icon:SetSize(16,16) end
+        elseif b.hint and text=="" then
+            -- A key button without a caption: the key itself in the middle.
+            b.label:Hide()
+            b.hint:ClearAllPoints();b.hint:SetPoint("CENTER",b,"CENTER",0,0)
         elseif b.hint then
+            b.hint:ClearAllPoints();b.hint:SetPoint("RIGHT",b,"RIGHT",-13,0)
+            b.label:Show()
             b.label:SetJustifyH("LEFT")
             b.label:SetWidth(math.max(1,width-34-b.hint:GetStringWidth()))
             b.label:SetPoint("LEFT",b,"LEFT",13,0)
+        elseif b.icon and iconName=="x" and not UI.hasMedia then
+            -- The game has no cross icon of its own: a letter stands for it.
+            b.icon:Hide();b.label:SetText("X")
+            b.label:SetWidth(math.max(1,width-4))
+            b.label:SetPoint("CENTER",b,"CENTER",0,0);b.label:Show()
         elseif b.icon and (iconOnly or text=="") then
             b.icon:ClearAllPoints();b.icon:SetPoint("CENTER",b,"CENTER",0,0)
             b.label:Hide()
@@ -144,7 +164,8 @@ function UI.Keybind(parent,value,onChange,width,title)
     local button,capture
     local function shown() return current~="" and (tostring(current):gsub("(%a)%-","%1 + ")) or T("ui.keyNone") end
     local function describe(key)
-        button.hint:SetText(key);button:SetText(title or T("ui.keyTitle"));button.Refresh()
+        button.hint:SetText(key)
+        button:SetText(title==false and "" or title or T("ui.keyTitle"));button.Refresh()
     end
     local function stop()
         button.kui.capturing=false
@@ -164,7 +185,7 @@ function UI.Keybind(parent,value,onChange,width,title)
         stop()
         if onChange then onChange(current) end
     end
-    button=UI._newButton(parent,{style="key",label=title or T("ui.keyTitle"),width=width or 240,onClick=function()
+    button=UI._newButton(parent,{style="key",label=title~=false and (title or T("ui.keyTitle")) or "",width=width or 240,onClick=function()
         if InCombatLockdown() then return end
         if UI.cancelCapture then UI.cancelCapture() end
         UI.cancelCapture=stop

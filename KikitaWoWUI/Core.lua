@@ -7,7 +7,7 @@ local wasFallback=KikitaUI and KikitaUI.hasMedia==false
 KikitaUI=KikitaUI or {}
 local UI=KikitaUI
 UI.apiVersion=1
-UI.revision=6
+UI.revision=7
 UI.hasMedia=true
 
 UI.ADDON="KikitaWoWUI"

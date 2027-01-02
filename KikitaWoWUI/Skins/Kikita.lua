@@ -310,9 +310,15 @@ function S.button(b,s)
     box(b,(s.style=="segment" or s.style=="dismiss") and 4 or 7,fill,border)
     b.label:SetFontObject("GameFontHighlightSmall")
     S.font(b.label,(s.size=="sm" or s.style=="segment") and 12 or s.size=="lg" and 14 or 13,true)
-    local caption,drop=b.label:GetParent(),s.down and not s.disabled and -1 or 0
+    -- The native skin moves the caption onto its stock button: take it back.
+    UI.HostCaption(b,b.textHost)
+    local caption,drop=b.textHost,s.down and not s.disabled and -1 or 0
     caption:ClearAllPoints();caption:SetPoint("TOPLEFT",b,"TOPLEFT",0,drop);caption:SetPoint("BOTTOMRIGHT",b,"BOTTOMRIGHT",0,drop)
-    if b.hint then UI.Text(b.hint,s.capturing and "accentText" or "textMain",12) end
+    if b.hint then
+        UI.Text(b.hint,s.capturing and "accentText" or "textMain",12)
+        -- Without a caption the key is the button's own text.
+        if b:GetText()=="" then S.font(b.hint,13,true) end
+    end
     b.label:SetTextColor(fg[1],fg[2],fg[3],1)
     b.label:SetShadowOffset(0,0)
     if s.style=="close" or s.style=="dismiss" then
@@ -601,9 +607,10 @@ function S.minimap(b,s)
     local back=texture(b,"back","BACKGROUND","Interface\\Minimap\\UI-Minimap-Background")
     back:SetSize(25,25);back:ClearAllPoints();back:SetPoint("TOPLEFT",2,-4);back:SetAlpha(.6)
     b.icon:SetSize(18,18);b.icon:ClearAllPoints();b.icon:SetPoint("TOPLEFT",b,"TOPLEFT",s.down and 9 or 7,s.down and -8 or -6)
-    -- The icon sits on a child frame, so the ring goes there too, above it.
-    local over=b.icon:GetParent()
-    local ring=texture(over,"ring","OVERLAY","Interface\\Minimap\\MiniMap-TrackingBorder")
+    -- The icon sits on a child frame, so the ring is drawn there to stay above it.
+    -- It is registered on the button, so that a change of skin hides it.
+    local ring=UI.Part(b,"kikita","ring",function() return b.icon:GetParent():CreateTexture(nil,"OVERLAY") end)
+    ring:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder");ring:Show()
     ring:SetSize(54,54);ring:ClearAllPoints();ring:SetPoint("TOPLEFT",b,"TOPLEFT",0,0)
     if s.error then tint(ring,UI.Pal().danger) else ring:SetVertexColor(1,1,1,1) end
     local glow=texture(b,"glow","HIGHLIGHT","Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")

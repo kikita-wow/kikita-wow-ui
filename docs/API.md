@@ -27,7 +27,7 @@ WoW 3.3.5a, Lua 5.1. Потребитель указывает `OptionalDeps: Ki
 | UI.Segmented | parent, {{value,label}, …}, value, onChange, width |
 | UI.Tabs | parent, {{value,label}, …}, value, onChange, width |
 | UI.NavItem | parent, {label, icon, badge, active, width, onClick} |
-| UI.Keybind | parent, value, onChange, width, title |
+| UI.Keybind | parent, value, onChange, width, title (`false` — без подписи, клавиша по центру) |
 | UI.Menu | owner, title, items, onPick |
 | UI.Dropdown | parent, width, value, onSelect, items |
 

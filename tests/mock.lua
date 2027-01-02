@@ -73,6 +73,8 @@ function methods:GetScript(k) return self.scripts[k] end
 function methods:Fire(k,...) if self.scripts[k] then self.scripts[k](self,...) end end
 function methods:Click(mouse) if self.enabled then self:Fire("OnClick",mouse or "LeftButton") end end
 function methods:GetName() return self.name end
+function methods:SetParent(p) self.parent=p end
+function methods:SetDrawLayer(l) self.layer=l end
 function methods:GetParent() return self.parent end
 function methods:GetObjectType() return self.kind end
 function methods:GetChildren()

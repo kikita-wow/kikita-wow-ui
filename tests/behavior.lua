@@ -1,5 +1,5 @@
 local UI=KikitaUI
-assert(UI.apiVersion==1 and UI.revision==6 and UI.SkinName()=="kikita")
+assert(UI.apiVersion==1 and UI.revision==7 and UI.SkinName()=="kikita")
 local win=UI.Dialog("Kit","Title",700,600,"Sub")
 win:Show()
 local log={}
