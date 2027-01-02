@@ -15,7 +15,7 @@ local function backdrop(frame,dialog,bg)
         bgFile=bg or TOOLTIP_BG,
         edgeFile=dialog and "Interface\\DialogFrame\\UI-DialogBox-Border" or TOOLTIP_EDGE,
         tile=true,tileSize=dialog and 32 or 16,edgeSize=dialog and 32 or 12,
-        insets=dialog and {left=11,right=12,top=12,bottom=11} or {left=3,right=3,top=3,bottom=3},
+        insets=dialog and {left=8,right=8,top=8,bottom=8} or {left=3,right=3,top=3,bottom=3},
     })
     frame:SetBackdropColor(1,1,1,1)
     frame:SetBackdropBorderColor(1,1,1,1)
@@ -57,6 +57,10 @@ end
 
 function S.text(fs)
     UI.StockFont(fs,fs.kuiObject)
+    -- The game's faces at the kit's sizes: its own 10 px would be unreadably
+    -- small at one unit per screen pixel.
+    local face,_,flags=fs:GetFont()
+    if face and fs.kuiSize then fs:SetFont(face,fs.kuiSize,flags) end
     local tone=fs.kuiTone
     if tone=="textMuted" then fs:SetTextColor(.7,.67,.6,1)
     elseif tone=="danger" then fs:SetTextColor(1,.3,.3,1)
@@ -65,7 +69,7 @@ function S.text(fs)
     elseif tone=="gold" then fs:SetTextColor(1,.82,0,1) end
 end
 
-function S.surface(frame) backdrop(frame,false) end
+function S.surface(frame) dark(frame,.6) end
 function S.divider(line)
     line:SetTexture("Interface\\FriendsFrame\\UI-FriendsFrame-OnlineDivider")
     line:SetVertexColor(1,1,1,1)
@@ -101,6 +105,8 @@ function S.button(b,s)
     local label=b.label
     label:GetParent():ClearAllPoints();label:GetParent():SetAllPoints(b)
     UI.StockFont(label,s.disabled and "GameFontDisableSmall" or (s.hover or s.selected) and "GameFontHighlightSmall" or "GameFontNormalSmall")
+    local face,_,flags=label:GetFont()
+    if face then label:SetFont(face,12,flags) end
     if b.hint then UI.Text(b.hint,"textMuted",nil,"GameFontDisableSmall") end
     if s.style=="close" then
         local x=stock(b,"Button","UIPanelCloseButton")
@@ -188,7 +194,7 @@ function S.row(f,s)
 end
 
 function S.spinner(f)
-    local t=texture(f,"ring","ARTWORK","Interface\\Buttons\\UI-RefreshButton")
+    local t=texture(f,"ring","ARTWORK","Interface\\Buttons\\UI-RotationRight-Button-Up")
     t:SetAllPoints(f)
 end
 
@@ -230,7 +236,7 @@ function S.itemframe(f,s)
         holder.edge:SetTexture("Interface\\Buttons\\UI-ActionButton-Border");holder.edge:SetBlendMode("ADD")
         holder.edge:SetPoint("CENTER")
         holder.lock=holder:CreateTexture(nil,"OVERLAY")
-        holder.lock:SetTexture(UI.IconPath("lock"));holder.lock:SetSize(16,16);holder.lock:SetPoint("TOPLEFT",0,0)
+        UI.SetIconTexture(holder.lock,"lock");holder.lock:SetSize(16,16);holder.lock:SetPoint("TOPLEFT",0,0)
         return holder
     end)
     mark:Show()

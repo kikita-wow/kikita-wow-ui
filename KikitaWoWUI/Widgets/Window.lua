@@ -5,9 +5,13 @@ local function T(...) return KikitaLocale.Shared(...) end
 local dialogs=UI._dialogs or {}
 UI._dialogs=dialogs
 local escape=UI._escape
+-- The front window Escape may close: one the player keeps open is passed over.
+local function escapable()
+    for i=#dialogs,1,-1 do if not dialogs[i].kuiKeepOpen then return dialogs[i] end end
+end
 local function updateEscape()
     if not escape then return end
-    if #dialogs>0 then escape:Show()
+    if escapable() then escape:Show()
     elseif escape:IsShown() then UI._internalHide=true;escape:Hide();UI._internalHide=false end
 end
 local function removeDialog(f)
@@ -47,12 +51,18 @@ local function ensureEscape()
         if UI._internalHide then return end
         if UI.State.activePopover then UI.CloseAllMenus()
         elseif UI.cancelCapture then UI.cancelCapture()
-        elseif dialogs[#dialogs] then dialogs[#dialogs]:Hide() end
+        elseif escapable() then escapable():Hide() end
         updateEscape()
     end)
     table.insert(UISpecialFrames,name)
 end
 
+-- keep: Escape leaves this window alone; only its own close button and the
+-- addon's commands close it.
+function UI.KeepOpen(f,keep)
+    f.kuiKeepOpen=keep and true or false
+    updateEscape()
+end
 function UI.Dialog(name,title,width,height,subtitle)
     ensureEscape()
     local f=UI.Frame("Frame",name,UIParent)
@@ -204,6 +214,8 @@ function UI.Resizable(f,opts)
             local width,height=w,h
             if point:find("RIGHT") then width=clamp(w+dx,minW,maxW) elseif point:find("LEFT") then width=clamp(w-dx,minW,maxW) end
             if point:find("TOP") then height=clamp(h+dy,minH,maxH) elseif point:find("BOTTOM") then height=clamp(h-dy,minH,maxH) end
+            -- A grid window keeps to whole columns while it is dragged.
+            if opts.snapWidth then width=opts.snapWidth(width) end
             if width==lastW and height==lastH then return end
             lastW,lastH=width,height
             f:ClearAllPoints()

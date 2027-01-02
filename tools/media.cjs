@@ -1,13 +1,14 @@
 // Draws the icons of the reference kit (components.js, 24 grid, stroke 1.75) into Media as white 32x32 TGA.
 const fs=require('fs'),path=require('path');
 const out=path.join(__dirname,'../KikitaWoWUI/Media');
-const ref=fs.readFileSync(path.join(__dirname,'../../../kikita-wow-manager-lab/kit/components.js'),'utf8');
+const ref=fs.readFileSync(path.join(__dirname,'../../../experiments/kikita-wow-manager-lab/kit/components.js'),'utf8');
 const from=ref.indexOf('var P = {'),to=ref.indexOf('\n  };',from);
 if(from<0||to<0)throw Error('icon table not found in components.js');
 const P=new Function(ref.slice(from,to)+'\n};return P')();
 // Components the program does not have (table sort, filters): same grid and stroke.
 P.filter=P.filter||'<path d="M4 5h16l-6 7.5V19l-4-2v-4.5z"/>';
 P.sort=P.sort||'<path d="M4 7h16M4 12h11M4 17h6"/>';
+P.clip=P.clip||'<path d="M21 11l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.4-8.5"/>';
 
 function arc(x1,y1,rx,ry,phi,large,sweep,x2,y2){
   const c=Math.cos(phi*Math.PI/180),s=Math.sin(phi*Math.PI/180),dx=(x1-x2)/2,dy=(y1-y2)/2;

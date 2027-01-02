@@ -59,9 +59,9 @@ function UI.CtrlH(size) return UI.SIZE[size or "md"] or UI.SIZE.md end
 UI.DENSITY={compact=28/34,normal=1,large=40/34}
 -- One kit unit is one screen pixel at size M, as in the program and on the site: the game
 -- stretches 768 units over the screen height. Screens taller than 1440 pixels
--- grow in proportion. The native skin keeps the size of the game's own windows.
+-- grow in proportion. The plain game look uses the same unit, so a window is
+-- the same size with and without the kit.
 function UI.PixelScale()
-    if UI.IsNative() then return 1 end
     local size=GetCVar and GetCVar("gxResolution")
     local height=size and tonumber(size:match("x(%d+)"))
     if not height or height<=0 then return 1 end
@@ -88,15 +88,18 @@ function UI.RefreshScale()
 end
 function UI.IsNative() return not UI.hasMedia or UI.State.theme=="blizzard" end
 -- Icons by name: ours with the kit, the game's own without it.
+-- Every path here exists in the 3.3.5a client files; a missing one draws
+-- nothing and keeps whatever the texture showed before. {l,r,t,b} trims art.
 local STOCK={
-    sort="Interface\\Buttons\\UI-RefreshButton",
-    stop="Interface\\Buttons\\UI-GroupLoot-Pass-Up",
-    grid="Interface\\Buttons\\UI-GuildButton-PublicNote-Up",
-    gear="Interface\\Buttons\\UI-OptionsButton",
-    lock="Interface\\LFGFrame\\UI-LFG-ICON-LOCK",
-    x="Interface\\Buttons\\UI-GroupLoot-Pass-Up",
+    sort={"Interface\\Buttons\\UI-RotationRight-Button-Up",.18,.82,.18,.82},
+    stop={"Interface\\Buttons\\UI-GroupLoot-Pass-Up"},
+    grid={"Interface\\Buttons\\UI-GuildButton-PublicNote-Up"},
+    gear={"Interface\\Icons\\INV_Misc_Gear_01",.08,.92,.08,.92},
+    lock={"Interface\\LFGFrame\\UI-LFG-ICON-LOCK",0,.72,0,.82},
+    clip={"Interface\\Buttons\\UI-CheckBox-Check"},
+    x={"Interface\\Buttons\\UI-Panel-MinimizeButton-Up",.18,.82,.18,.82},
 }
-function UI.IconPath(name) return UI.IsNative() and STOCK[name] or UI.MEDIA..name end
+function UI.IconPath(name) return UI.IsNative() and (STOCK[name] and STOCK[name][1]) or UI.MEDIA..name end
 
 function UI.Pal() return UI.PALETTES[UI.State.theme] or UI.PALETTES.dark end
 function UI.SkinName() return UI.IsNative() and "native" or "kikita" end
@@ -109,6 +112,12 @@ function UI.NextName(prefix)
         name="KUI_"..prefix.."_"..UI._uid
     until not _G[name]
     return name
+end
+-- Puts the named icon on a texture, trimmed as the art needs.
+function UI.SetIconTexture(texture,name)
+    texture:SetTexture(UI.IconPath(name))
+    local art=UI.IsNative() and STOCK[name]
+    if art and art[2] then texture:SetTexCoord(art[2],art[3],art[4],art[5]) else texture:SetTexCoord(0,1,0,1) end
 end
 
 -- The only CreateFrame of the ecosystem. Clicking any control raises its dialog.

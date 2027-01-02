@@ -154,7 +154,7 @@ GetCVar=function() return "2560x1440" end
 assert(math.abs(UI.PixelScale()-768/1440)<1e-6)
 GetCVar=function() return "3840x2160" end
 assert(math.abs(UI.PixelScale()-1.5*768/2160)<1e-6)
-UI.SetTheme("blizzard");assert(UI.PixelScale()==1);UI.SetTheme("dark")
+local kit=UI.PixelScale();UI.SetTheme("blizzard");assert(UI.PixelScale()==kit,"same size in the game look");UI.SetTheme("dark")
 -- The size from /kui scales every window: S is sm/md, L is lg/md of the controls.
 local plain=UI.PixelScale()
 assert(UI.SetDensity("large"));assert(math.abs(UI.PixelScale()-plain*40/34)<1e-6 and UI.ExportSettings().density=="large")

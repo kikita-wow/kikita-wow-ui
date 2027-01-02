@@ -13,7 +13,7 @@ local function newButton(parent,opts)
     b.label:SetJustifyH("CENTER");b.label:SetJustifyV("MIDDLE");b.label:SetHeight(16)
     if opts.iconTex or iconName then
         b.icon=over:CreateTexture(nil,"OVERLAY")
-        b.icon:SetTexture(opts.iconTex or UI.IconPath(iconName))
+        if opts.iconTex then b.icon:SetTexture(opts.iconTex) else UI.SetIconTexture(b.icon,iconName) end
         b.icon:SetSize(16,16)
     end
     if s.style=="key" then
@@ -50,7 +50,7 @@ local function newButton(parent,opts)
     end
     b.SetText=function(_,value) text=value or "";b.label:SetText(text);layout() end
     b.GetText=function() return text end
-    b.SetIcon=function(_,name) iconName=name;b.icon:SetTexture(UI.IconPath(name)) end
+    b.SetIcon=function(_,name) iconName=name;UI.SetIconTexture(b.icon,name) end
     b.SetSelected=function(_,v) s.selected=v and true or false;paint() end
     b.SetError=function(_,v) s.error=v and true or false;paint() end
     b:HookScript("OnSizeChanged",function() layout();paint() end)
@@ -62,7 +62,7 @@ local function newButton(parent,opts)
     b:SetText(text)
     if opts.disabled then s.disabled=true;b:Disable() end
     UI.OnTheme(b,function()
-        if iconName then b.icon:SetTexture(UI.IconPath(iconName)) end
+        if iconName then UI.SetIconTexture(b.icon,iconName) end
         paint();layout()
     end)
     if opts.badge then b.badge=UI.WithBadge(b,opts.badge,opts.badgeVariant) end
