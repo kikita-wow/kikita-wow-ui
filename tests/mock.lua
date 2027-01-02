@@ -108,6 +108,10 @@ end
 function methods:SetTexture(t) self.texture=t end
 function methods:SetVertexColor(...) self.vertex={...} end
 function methods:SetTexCoord(...) self.texcoord={...} end
+function methods:GetNormalTexture() return self.normal end
+function methods:GetPushedTexture() return self.pushed end
+function methods:GetHighlightTexture() return self.light end
+function methods:SetBlendMode(v) self.blend=v end
 function methods:SetBackdrop(b) self.backdrop=b end
 function methods:SetBackdropColor(...) self.backdropColor={...} end
 function methods:SetBackdropBorderColor(...) self.borderColor={...} end

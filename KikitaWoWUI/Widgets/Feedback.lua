@@ -180,8 +180,13 @@ function UI.Empty(parent,width,title,text,actionLabel,onAction,icon)
 end
 
 -- Which tooltip is drawn is the skin's choice.
+-- text may be a function: it is asked each time the tooltip opens.
 function UI.Tooltip(target,title,text)
-    target:HookScript("OnEnter",function(self) UI.Skin().showTooltip(self,title,text) end)
+    target:HookScript("OnEnter",function(self)
+        local body=text
+        if type(body)=="function" then body=body() end
+        UI.Skin().showTooltip(self,title,body)
+    end)
     local function hide() for _,skin in pairs(UI.Skins) do skin.hideTooltip() end end
     target:HookScript("OnLeave",hide)
     target:HookScript("OnMouseDown",hide)

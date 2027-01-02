@@ -1,5 +1,5 @@
 local UI=KikitaUI
-assert(UI.IsNative() and UI.revision==5 and not UI.hasMedia)
+assert(UI.IsNative() and UI.revision==6 and not UI.hasMedia)
 local win=UI.Dialog(nil,"Native",600,500);win:Show()
 UI.Button(win,{label="a",badge=1});UI.CloseButton(win)
 UI.Segmented(win,{{1,"a"},{2,"b"}},1,nil,200);UI.Tabs(win,{{value=1,label="a"}})

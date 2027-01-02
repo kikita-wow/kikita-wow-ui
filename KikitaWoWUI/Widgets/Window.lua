@@ -13,20 +13,27 @@ end
 local function removeDialog(f)
     for i=#dialogs,1,-1 do if dialogs[i]==f then table.remove(dialogs,i) end end
 end
-local function setDialogLevel(dialog,level)
+-- The game has about 128 frame levels, and past the last one a window's shadow
+-- lands on its own face. So windows are stacked tightly, each taking only the
+-- levels its parts need. Returns the first level free above this window.
+local function setDialogLevel(dialog,base)
     local frames={}
     local function collect(frame)
         frames[#frames+1]={frame,frame:GetFrameLevel()}
         for _,child in ipairs({frame:GetChildren()}) do collect(child) end
     end
     collect(dialog)
-    local delta=level-frames[1][2]
-    for _,item in ipairs(frames) do item[1]:SetFrameLevel(math.max(0,item[2]+delta)) end
+    local low,high=frames[1][2],frames[1][2]
+    for _,item in ipairs(frames) do low,high=math.min(low,item[2]),math.max(high,item[2]) end
+    local delta=base-low
+    for _,item in ipairs(frames) do item[1]:SetFrameLevel(item[2]+delta) end
+    return high+delta+1
 end
 function UI.FocusDialog(f)
     if not f or not f:IsShown() or dialogs[#dialogs]==f then return end
     removeDialog(f);dialogs[#dialogs+1]=f
-    for i,d in ipairs(dialogs) do setDialogLevel(d,20+(i-1)*40) end
+    local base=1
+    for _,d in ipairs(dialogs) do base=setDialogLevel(d,base) end
     updateEscape()
 end
 local function ensureEscape()
@@ -102,7 +109,9 @@ local GRIPS={
 local EDGE,CORNER,ROUND=6,12,10 -- ROUND: the radius of a dialog corner
 
 -- opts: store() -> the addon's own table for width and height, onResize(w,h),
--- minWidth, minHeight (the size the window was built with by default).
+-- minWidth, minHeight (the size the window was built with by default),
+-- horizontal (only the width stretches: the height follows the contents),
+-- onStop() after the player releases a side.
 function UI.Resizable(f,opts)
     opts=opts or {}
     local minW,minH=opts.minWidth or f:GetWidth(),opts.minHeight or f:GetHeight()
@@ -116,7 +125,8 @@ function UI.Resizable(f,opts)
     local function load()
         local store=opts.store and opts.store()
         local maxW,maxH=screen(UI.PixelScale())
-        f:SetSize(clamp(store and store.width,minW,maxW),clamp(store and store.height,minH,maxH))
+        if opts.horizontal then f:SetWidth(clamp(store and store.width,minW,maxW))
+        else f:SetSize(clamp(store and store.width,minW,maxW),clamp(store and store.height,minH,maxH)) end
         UI.ApplyScale(f)
     end
     load()
@@ -124,7 +134,7 @@ function UI.Resizable(f,opts)
     local lines={}
     for _,side in ipairs({"TOP","BOTTOM","LEFT","RIGHT"}) do
         local line=UI.Frame("Frame",nil,f)
-        line:SetFrameLevel(f:GetFrameLevel()+29)
+        line:SetFrameLevel(f:GetFrameLevel()+14)
         if side=="TOP" or side=="BOTTOM" then
             line:SetHeight(2)
             line:SetPoint(side.."LEFT",f,side.."LEFT",ROUND,0);line:SetPoint(side.."RIGHT",f,side.."RIGHT",-ROUND,0)
@@ -142,7 +152,7 @@ function UI.Resizable(f,opts)
     local bends={}
     for _,at in ipairs({"TOPLEFT","TOPRIGHT","BOTTOMLEFT","BOTTOMRIGHT"}) do
         local bend=UI.Frame("Frame",nil,f)
-        bend:SetFrameLevel(f:GetFrameLevel()+29)
+        bend:SetFrameLevel(f:GetFrameLevel()+14)
         bend:SetSize(ROUND,ROUND);bend:SetPoint(at,f,at)
         local s,paint=UI.Widget(bend,"gripcorner")
         s.at=at
@@ -176,6 +186,7 @@ function UI.Resizable(f,opts)
         local saved=opts.store and opts.store()
         if saved then saved.width,saved.height=math.floor(f:GetWidth()+.5),math.floor(f:GetHeight()+.5) end
         if not MouseIsOver(grip) then light(grip,false) end
+        if opts.onStop then opts.onStop() end
     end
     local function start(grip,point)
         local left,top,w,h=f:GetLeft(),f:GetTop(),f:GetWidth(),f:GetHeight()
@@ -198,14 +209,15 @@ function UI.Resizable(f,opts)
             f:ClearAllPoints()
             f:SetPoint("TOPLEFT",UIParent,"BOTTOMLEFT",
                 point:find("LEFT") and left+w-width or left,point:find("TOP") and top+height-h or top)
-            f:SetSize(width,height)
+            if opts.horizontal then f:SetWidth(width) else f:SetSize(width,height) end
         end)
     end
     for _,def in ipairs(GRIPS) do
         local point=def[1]
+        if not opts.horizontal or point=="LEFT" or point=="RIGHT" then
         local grip=UI.Frame("Frame",nil,f)
         grip.sides=def[2]
-        grip:SetFrameLevel(f:GetFrameLevel()+(#def[2]==2 and 31 or 30))
+        grip:SetFrameLevel(f:GetFrameLevel()+(#def[2]==2 and 16 or 15))
         if #def[2]==2 then
             grip:SetSize(CORNER,CORNER);grip:SetPoint(point,f,point)
         elseif point=="TOP" or point=="BOTTOM" then
@@ -225,6 +237,7 @@ function UI.Resizable(f,opts)
         end)
         grip:SetScript("OnMouseUp",stop)
         grips[point]=grip
+        end
     end
     f:HookScript("OnHide",function()
         stop()
@@ -232,6 +245,9 @@ function UI.Resizable(f,opts)
         for _,bend in pairs(bends) do bend:Hide() end
     end)
     f.grips,f.bends=grips,bends
+    -- True while the player holds an edge. OnSizeChanged also comes, a frame
+    -- late, after the addon's own SetSize.
+    f.IsSizing=function() return sizing~=nil end
     if opts.onResize then
         f:HookScript("OnSizeChanged",function() opts.onResize(f:GetWidth(),f:GetHeight()) end)
         opts.onResize(f:GetWidth(),f:GetHeight())

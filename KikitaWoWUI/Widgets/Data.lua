@@ -230,6 +230,22 @@ function UI.Table(parent,width,height,columns,rows,onSelect,opts)
     return frame
 end
 
+-- Dresses an item button the game itself drives (bag slots), so using, equipping
+-- and dragging stay the game's own. Only textures change: no script is replaced.
+function UI.ItemFrame(b)
+    local s,paint=UI.Widget(b,"itemframe",{empty=true})
+    -- state: {empty,quality,selected,pinned}
+    b.SetState=function(_,state)
+        s.empty,s.quality,s.selected,s.pinned=state.empty,state.quality,state.selected,state.pinned
+        paint()
+    end
+    b:HookScript("OnEnter",function() s.hover=true;paint() end)
+    b:HookScript("OnLeave",function() s.hover=false;paint() end)
+    b:HookScript("OnHide",function() s.hover=false end)
+    UI.OnTheme(b,paint)
+    return b
+end
+
 -- A bag sized item button. It only shows an item and reports clicks.
 function UI.ItemSlot(parent,onClick,onMenu)
     local b=UI.Frame("Button",nil,parent)

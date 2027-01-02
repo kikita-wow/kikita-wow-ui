@@ -24,7 +24,7 @@ run(native,'dist/UI.lua');run(read(path.join(__dirname,'native.lua')),'native.lu
 run=state();
 run(read(path.join(root,'Locale.lua')),'Locale.lua');run(read(path.join(root,'Locale-enUS.lua')),'Locale-enUS.lua');run(read(path.join(root,'Locale-ruRU.lua')),'Locale-ruRU.lua');
 run('old={apiVersion=1,revision=4,hasMedia=true};KikitaUI=old','check');run(native,'dist/UI.lua');
-run('assert(KikitaUI~=old and KikitaUI.revision==5 and old.revision==4 and not old.Dialog)','check');
+run('assert(KikitaUI~=old and KikitaUI.revision==6 and old.revision==4 and not old.Dialog)','check');
 for(const file of toc) assert(fs.existsSync(path.join(root,file)),file);
 for(const file of toc.filter(x=>x.startsWith('Widgets/'))) assert(!/IsNative\(\)/.test(read(path.join(root,file)))||file==='Widgets/Inputs.lua',file+' branches on the theme');
 console.log(`PASS: ${toc.length} TOC files, components in both skins, theme switching, native fallback`);

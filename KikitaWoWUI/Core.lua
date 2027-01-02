@@ -7,7 +7,7 @@ local wasFallback=KikitaUI and KikitaUI.hasMedia==false
 KikitaUI=KikitaUI or {}
 local UI=KikitaUI
 UI.apiVersion=1
-UI.revision=5
+UI.revision=6
 UI.hasMedia=true
 
 UI.ADDON="KikitaWoWUI"
@@ -54,7 +54,10 @@ UI.PALETTES={
 
 function UI.CtrlH(size) return UI.SIZE[size or "md"] or UI.SIZE.md end
 
--- One kit unit is one screen pixel, as in the program and on the site: the game
+-- The size chosen in /kui. The factor scales whole windows, so controls,
+-- spacing and text grow together: md 34 becomes sm 28 or lg 40.
+UI.DENSITY={compact=28/34,normal=1,large=40/34}
+-- One kit unit is one screen pixel at size M, as in the program and on the site: the game
 -- stretches 768 units over the screen height. Screens taller than 1440 pixels
 -- grow in proportion. The native skin keeps the size of the game's own windows.
 function UI.PixelScale()
@@ -62,7 +65,7 @@ function UI.PixelScale()
     local size=GetCVar and GetCVar("gxResolution")
     local height=size and tonumber(size:match("x(%d+)"))
     if not height or height<=0 then return 1 end
-    return math.max(1,height/1440)*768/(height*UIParent:GetEffectiveScale())
+    return (UI.DENSITY[UI.State.density] or 1)*math.max(1,height/1440)*768/(height*UIParent:GetEffectiveScale())
 end
 local scaled=UI._scaled or setmetatable({},{__mode="k"})
 UI._scaled=scaled
@@ -84,6 +87,17 @@ function UI.RefreshScale()
     for frame in pairs(scaled) do UI.ApplyScale(frame) end
 end
 function UI.IsNative() return not UI.hasMedia or UI.State.theme=="blizzard" end
+-- Icons by name: ours with the kit, the game's own without it.
+local STOCK={
+    sort="Interface\\Buttons\\UI-RefreshButton",
+    stop="Interface\\Buttons\\UI-GroupLoot-Pass-Up",
+    grid="Interface\\Buttons\\UI-GuildButton-PublicNote-Up",
+    gear="Interface\\Buttons\\UI-OptionsButton",
+    lock="Interface\\LFGFrame\\UI-LFG-ICON-LOCK",
+    x="Interface\\Buttons\\UI-GroupLoot-Pass-Up",
+}
+function UI.IconPath(name) return UI.IsNative() and STOCK[name] or UI.MEDIA..name end
+
 function UI.Pal() return UI.PALETTES[UI.State.theme] or UI.PALETTES.dark end
 function UI.SkinName() return UI.IsNative() and "native" or "kikita" end
 function UI.Skin() return UI.Skins[UI.SkinName()] end

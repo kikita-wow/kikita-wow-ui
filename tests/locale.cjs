@@ -74,14 +74,14 @@ game.load(root,files);
 game.run("before={KikitaUI.Dialog,KikitaSettingsJSON.Encode,KikitaSettingsIO.Prepare,KikitaUI.OpenTransferWindow}");
 oldLib(game);
 game.run("assert(before[1]==KikitaUI.Dialog and before[2]==KikitaSettingsJSON.Encode and before[3]==KikitaSettingsIO.Prepare and before[4]==KikitaUI.OpenTransferWindow)");
-game.run(revisions(5));game.run(use);
+game.run(revisions(6));game.run(use);
 
 // Old KikitaWoWUI, then a new addon: the addon gets its own native copy, the old one stays as it is.
 game=environment("enUS");
 game.load(path.join(old,"addon"),tocFiles(path.join(old,"addon")));
 game.run("oldDialog=KikitaUI.Dialog;api={};for k,v in pairs(KikitaUI) do api[k]=type(v) end");
 game.load(shared,[...sync.locales,...lib]);
-game.run("assert(oldDialog~=KikitaUI.Dialog and KikitaUI.revision==5 and not KikitaUI.hasMedia)");
+game.run("assert(oldDialog~=KikitaUI.Dialog and KikitaUI.revision==6 and not KikitaUI.hasMedia)");
 game.run("assert(KikitaUI.Dialog(nil,'New',400,300));KikitaUI.OpenTransferWindow(false,'ui');assert(KikitaSettingsIO.Prepare(KikitaSettingsIO.Export('ui')))");
 game.run("local ok,why=KikitaSettingsJSON.Decode('{');assert(not ok and not why:find('[\\208\\209]'),'English errors')");
 

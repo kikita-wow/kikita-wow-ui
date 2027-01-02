@@ -27,6 +27,10 @@ function UI.SetTheme(theme)
     if not themes[theme] then return nil,L("error.theme") end
     return apply({theme=theme,density=UI.State.density})
 end
+function UI.SetDensity(density)
+    if not densities[density] then return nil,L("error.values") end
+    return apply({theme=UI.State.theme,density=density})
+end
 function UI.PrepareImport(data,schema)
     if locked then return nil,L("error.lockedShort") end
     if schema~=1 then return nil,L("error.schema") end

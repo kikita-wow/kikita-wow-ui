@@ -3,16 +3,17 @@ local UI=KikitaUI
 -- Every clickable text control is this one. style: button, segment, tab, close, key.
 local function newButton(parent,opts)
     local h=opts.height or UI.CtrlH(opts.size)
-    local iconOnly=opts.iconOnly or (opts.iconTex and not opts.label)
+    local iconName=opts.iconName
+    local iconOnly=opts.iconOnly or ((opts.iconTex or iconName) and not opts.label)
     local b=UI.Frame("Button",nil,parent)
     b:SetSize(opts.width or (iconOnly and h or 120),h)
     local s,paint=UI.Widget(b,"button",{style=opts.style or "button",variant=opts.variant,size=opts.size,iconOnly=iconOnly})
     local over=UI.Overlay(b,2)
     b.label=over:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
     b.label:SetJustifyH("CENTER");b.label:SetJustifyV("MIDDLE");b.label:SetHeight(16)
-    if opts.iconTex then
+    if opts.iconTex or iconName then
         b.icon=over:CreateTexture(nil,"OVERLAY")
-        b.icon:SetTexture(opts.iconTex)
+        b.icon:SetTexture(opts.iconTex or UI.IconPath(iconName))
         b.icon:SetSize(16,16)
     end
     if s.style=="key" then
@@ -49,6 +50,7 @@ local function newButton(parent,opts)
     end
     b.SetText=function(_,value) text=value or "";b.label:SetText(text);layout() end
     b.GetText=function() return text end
+    b.SetIcon=function(_,name) iconName=name;b.icon:SetTexture(UI.IconPath(name)) end
     b.SetSelected=function(_,v) s.selected=v and true or false;paint() end
     b.SetError=function(_,v) s.error=v and true or false;paint() end
     b:HookScript("OnSizeChanged",function() layout();paint() end)
@@ -59,7 +61,10 @@ local function newButton(parent,opts)
     end)
     b:SetText(text)
     if opts.disabled then s.disabled=true;b:Disable() end
-    UI.OnTheme(b,function() paint();layout() end)
+    UI.OnTheme(b,function()
+        if iconName then b.icon:SetTexture(UI.IconPath(iconName)) end
+        paint();layout()
+    end)
     if opts.badge then b.badge=UI.WithBadge(b,opts.badge,opts.badgeVariant) end
     return b
 end

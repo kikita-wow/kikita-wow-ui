@@ -298,6 +298,8 @@ local function buttonColors(s,p)
         else fill,border=shade(fill,1.08),p.accentBd end
     end
     if s.down and variant~="ghost" then fill=shade(fill,.9) end
+    -- A plain button switched on, as a mode that stays active.
+    if s.selected and variant~="primary" then fill,border,fg=p.accentSoft,p.accentBd,p.textMain end
     if style=="key" and s.capturing then fill,border=p.accentSoft,p.accentBd end
     if s.error then border=p.danger end
     return fill,border,fg
@@ -473,6 +475,31 @@ function S.itemslot(f,s)
     local border=s.error and p.danger or s.selected and p.accent or s.hover and p.accentBd or QUALITY[s.quality] or p.bdStrong
     box(f,5,s.error and p.dangerSoft or s.empty and p.bgInput or p.bgElevated,border)
     f:SetAlpha(s.locked and .45 or 1)
+end
+
+-- A mark above the item and its cooldown.
+local function pin(f,skin,path,color,shown)
+    local mark=UI.Part(f,skin,"pin",function()
+        local holder=UI.Frame("Frame",nil,f)
+        holder:SetAllPoints(f);holder:SetFrameLevel(f:GetFrameLevel()+3)
+        holder.icon=holder:CreateTexture(nil,"OVERLAY")
+        holder.icon:SetSize(14,14);holder.icon:SetPoint("TOPLEFT",1,-1)
+        return holder
+    end)
+    mark.icon:SetTexture(path);tint(mark.icon,color)
+    if shown then mark:Show() else mark:Hide() end
+end
+function S.itemframe(f,s)
+    local p=UI.Pal()
+    local border=s.selected and p.accent or s.hover and p.accentBd or s.pinned and p.goldText or QUALITY[s.quality] or p.bdStrong
+    box(f,5,s.empty and p.bgInput or p.bgElevated,border)
+    for _,get in ipairs({"GetNormalTexture","GetPushedTexture","GetHighlightTexture"}) do
+        local stock=f[get](f)
+        if stock then stock:SetAlpha(0) end
+    end
+    local icon=_G[(f:GetName() or "").."IconTexture"]
+    if icon then icon:ClearAllPoints();icon:SetPoint("TOPLEFT",f,"TOPLEFT",3,-3);icon:SetPoint("BOTTOMRIGHT",f,"BOTTOMRIGHT",-3,3) end
+    pin(f,"kikita",MEDIA.."lock",p.goldText,s.pinned)
 end
 
 -- Capsule anchored at the left edge of the frame: at the bottom, or at point.

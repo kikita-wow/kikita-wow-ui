@@ -19,8 +19,11 @@ WoW 3.3.5a, Lua 5.1. Потребитель указывает `OptionalDeps: Ki
 
 | Метод | Аргументы |
 | --- | --- |
-| UI.Button | parent, {label, width, height, size, variant, onClick, iconTex, badge, disabled} |
+| UI.Button | parent, {label, width, height, size, variant, onClick, iconTex, iconName, badge, disabled} |
 | UI.CloseButton | parent, onClick |
+| UI.Tooltip | text может быть функцией (с 1.2.0) |
+| UI.ItemFrame | button (настоящая ячейка игры; `SetState{empty,quality,selected,pinned}`, с 1.2.0) |
+| UI.IconPath | name: sort, stop, grid, gear, lock, x (с 1.2.0) |
 | UI.Segmented | parent, {{value,label}, …}, value, onChange, width |
 | UI.Tabs | parent, {{value,label}, …}, value, onChange, width |
 | UI.NavItem | parent, {label, icon, badge, active, width, onClick} |
@@ -75,7 +78,7 @@ WoW 3.3.5a, Lua 5.1. Потребитель указывает `OptionalDeps: Ki
 
 ## Тема, настройки, перенос
 
-`UI.SetTheme("dark"|"light"|"blizzard")` сохраняет и сразу перекрашивает созданные кадры, сохраняя прокрутку, текст и фокус. `UI.OnTheme(frame, paint)` — то же для своих элементов; цвета берутся из `UI.Pal()`. `UI.ExportSettings()`, `UI.PrepareImport(data, schema)`, `UI.OpenTransfer(importing)`.
+`UI.SetTheme("dark"|"light"|"blizzard")` сохраняет и сразу перекрашивает созданные кадры, сохраняя прокрутку, текст и фокус. `UI.OnTheme(frame, paint)` — то же для своих элементов; цвета берутся из `UI.Pal()`. `UI.SetDensity("compact"|"normal"|"large")` — размер S, M, L из `/kui` (с 1.2.0): все окна кита масштабируются на 28/34, 1 и 40/34. `UI.ExportSettings()`, `UI.PrepareImport(data, schema)`, `UI.OpenTransfer(importing)`.
 
 ## Восстановление окон
 
@@ -85,4 +88,4 @@ WoW 3.3.5a, Lua 5.1. Потребитель указывает `OptionalDeps: Ki
 
 ## Растягивание окна
 
-`UI.Resizable(window, {store, onResize, minWidth, minHeight})` добавляет захваты по краям и углам. `store()` возвращает таблицу из SavedVariables аддона, в неё пишутся `width` и `height`. `window.LoadSize()` заново берёт размер из `store()` (после импорта) и ужимает его до экрана (с 1.1.1). `onResize(w, h)` переставляет содержимое; вызывается сразу и при каждом изменении размера. Наименьший размер — тот, с которым окно построено, наибольший — экран. Таблица: `table:Resize(w, h)`, колонка с `grow` получает свою долю лишней ширины. До 1.1.0 функции нет, потребитель проверяет `if UI.Resizable then`.
+`UI.Resizable(window, {store, onResize, minWidth, minHeight})` добавляет захваты по краям и углам. `store()` возвращает таблицу из SavedVariables аддона, в неё пишутся `width` и `height`. `window.LoadSize()` заново берёт размер из `store()` (после импорта) и ужимает его до экрана (с 1.1.1). `onResize(w, h)` переставляет содержимое; вызывается сразу и при каждом изменении размера. Наименьший размер — тот, с которым окно построено, наибольший — экран. Таблица: `table:Resize(w, h)`, колонка с `grow` получает свою долю лишней ширины. `horizontal` оставляет захваты только слева и справа (высоту ставит аддон), `onStop()` вызывается, когда игрок отпустил край (с 1.2.0). До 1.1.0 функции нет, потребитель проверяет `if UI.Resizable then`.

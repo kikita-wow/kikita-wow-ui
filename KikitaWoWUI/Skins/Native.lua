@@ -215,6 +215,33 @@ function S.itemslot(f,s)
     f:SetAlpha(s.locked and .45 or 1)
 end
 
+-- The game's own slot art stays; only quality and the pin are added.
+function S.itemframe(f,s)
+    for _,get in ipairs({"GetNormalTexture","GetPushedTexture","GetHighlightTexture"}) do
+        local own=f[get](f)
+        if own then own:SetAlpha(1) end
+    end
+    local icon=_G[(f:GetName() or "").."IconTexture"]
+    if icon then icon:ClearAllPoints();icon:SetAllPoints(f) end
+    local mark=UI.Part(f,"native","pin",function()
+        local holder=UI.Frame("Frame",nil,f)
+        holder:SetAllPoints(f);holder:SetFrameLevel(f:GetFrameLevel()+3)
+        holder.edge=holder:CreateTexture(nil,"ARTWORK")
+        holder.edge:SetTexture("Interface\\Buttons\\UI-ActionButton-Border");holder.edge:SetBlendMode("ADD")
+        holder.edge:SetPoint("CENTER")
+        holder.lock=holder:CreateTexture(nil,"OVERLAY")
+        holder.lock:SetTexture(UI.IconPath("lock"));holder.lock:SetSize(16,16);holder.lock:SetPoint("TOPLEFT",0,0)
+        return holder
+    end)
+    mark:Show()
+    mark.edge:SetSize(f:GetWidth()*1.7,f:GetHeight()*1.7)
+    local r,g,b
+    if s.selected then r,g,b=1,.82,0
+    elseif s.quality and s.quality>1 then r,g,b=GetItemQualityColor(s.quality) end
+    if r then mark.edge:SetVertexColor(r,g,b,1);mark.edge:Show() else mark.edge:Hide() end
+    if s.pinned then mark.lock:Show() else mark.lock:Hide() end
+end
+
 function S.progress(f,s)
     f:SetHeight(18)
     f.label:ClearAllPoints();f.label:SetPoint("CENTER",f,"CENTER",0,0)

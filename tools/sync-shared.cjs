@@ -13,8 +13,10 @@ const libFiles=[...locales,'UI.lua','Json.lua','SettingsIO.lua','TransferUI.lua'
 function swap(code,from,to){if(!code.includes(from))throw Error('Missing in Core: '+from);return code.replace(from,to)}
 // The native fallback: the same widgets with the plain game skin and no addon media.
 function bundle(){
+ // The copy replaces an older kit: the guard follows the revision in Core.
+ const revision=read(path.join(ui,'Core.lua')).match(/UI\.revision=(\d+)/)[1];
  let out='-- Generated native fallback from kikita-wow-ui. Do not edit this copy.\n'+
-  'if KikitaUI and KikitaUI.apiVersion==1 and (KikitaUI.revision or 1)>=5 then return end\n'+
+  'if KikitaUI and KikitaUI.apiVersion==1 and (KikitaUI.revision or 1)>='+revision+' then return end\n'+
   '-- An older standalone addon stays as it is; this copy gets its own table.\n'+
   'if KikitaUI and KikitaUI.hasMedia then KikitaUI=nil end\n';
  for(const name of modules){
