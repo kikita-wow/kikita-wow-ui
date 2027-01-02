@@ -244,5 +244,11 @@ do
     saved.width=100
     UI.Resizable(again,{store=function() return saved end})
     assert(again:GetWidth()==600 and again:GetHeight()==500,"never below the built size")
+    saved.width,saved.height=5000,5000
+    again.LoadSize()
+    assert(again:GetWidth()<=UIParent:GetWidth() and again:GetHeight()<=UIParent:GetHeight(),"cut to the screen")
+    assert(saved.width==5000,"the stored size is not lost")
+    saved.width,saved.height=nil,nil
+    again.LoadSize();assert(again:GetWidth()==600 and again:GetHeight()==400,"no size means the built one")
     dialog:Hide()
 end

@@ -3,7 +3,7 @@
 ## Notes: Shared UI components and gallery. /kui
 ## Notes-ruRU: Общие компоненты и тема интерфейса. /kui
 ## Author: Kikita Labs
-## Version: 1.1.0
+## Version: 1.1.1
 ## X-Kikita-ID: ui
 ## SavedVariables: KikitaWoWUIDB
 
