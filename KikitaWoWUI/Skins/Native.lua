@@ -253,12 +253,15 @@ end
 function S.badge(f) UI.Text(f.label,nil,nil,"GameFontHighlightSmall") end
 function S.search() end
 
+-- The layout of the game's own MiniMapTracking button (FrameXML/Minimap.xml).
 function S.minimap(b,s)
+    local back=texture(b,"back","BACKGROUND","Interface\\Minimap\\UI-Minimap-Background")
+    back:SetSize(25,25);back:ClearAllPoints();back:SetPoint("TOPLEFT",2,-4);back:SetAlpha(.6)
     local ring=texture(b,"ring","OVERLAY","Interface\\Minimap\\MiniMap-TrackingBorder")
     ring:SetSize(54,54);ring:ClearAllPoints();ring:SetPoint("TOPLEFT",0,0)
     local glow=texture(b,"glow","HIGHLIGHT","Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
     glow:SetAllPoints(b);glow:SetBlendMode("ADD")
-    b.icon:SetSize(20,20);b.icon:ClearAllPoints();b.icon:SetPoint("TOPLEFT",7,s.down and -7 or -6)
+    b.icon:SetSize(20,20);b.icon:ClearAllPoints();b.icon:SetPoint("TOPLEFT",s.down and 8 or 6,s.down and -8 or -6)
     b:SetAlpha(s.disabled and .45 or 1)
 end
 
@@ -286,14 +289,36 @@ local function convert(items,spec)
     end
     return list
 end
+-- The game's lists do not close on a click elsewhere: an invisible screen-wide
+-- button under them does it (a second click on the dropdown included).
+local catcher,hooked
+local function dismissOnClick()
+    local list=DropDownList1
+    if not list then return end
+    if not catcher then
+        catcher=UI.Frame("Button",nil,UIParent)
+        catcher:SetAllPoints(UIParent)
+        catcher:SetFrameStrata("FULLSCREEN")
+        catcher:RegisterForClicks("LeftButtonUp","RightButtonUp")
+        catcher:SetScript("OnClick",function() S.closeMenus() end)
+    end
+    if not hooked then hooked=true;list:HookScript("OnHide",function() catcher:Hide() end) end
+    for level=1,(UIDROPDOWNMENU_MAXLEVELS or 2) do
+        local frame=_G["DropDownList"..level]
+        if frame then frame:SetFrameStrata("FULLSCREEN_DIALOG") end
+    end
+    catcher:Show()
+end
 function S.openMenu(spec)
     if not host then host=UI.Frame("Frame",UI.NextName("Menu"),UIParent,"UIDropDownMenuTemplate") end
     local list=convert(spec.items,spec)
     if spec.title then table.insert(list,1,{text=spec.title,isTitle=true,notCheckable=true}) end
     EasyMenu(list,host,spec.cursor and "cursor" or spec.anchor,0,0,"MENU")
+    dismissOnClick()
 end
 function S.closeMenus()
     if CloseDropDownMenus then CloseDropDownMenus() end
+    if catcher then catcher:Hide() end
 end
 
 -- Confirmations use the game's StaticPopup.

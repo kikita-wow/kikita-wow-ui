@@ -70,7 +70,7 @@ WoW 3.3.5a, Lua 5.1. Потребитель указывает `OptionalDeps: Ki
 
 - `SetValue`/`GetValue`: Segmented, Tabs, Slider, Dropdown, Keybind, Progress (`SetValue(nil)` — неизвестный ход).
 - `SetValues`/`GetValues`: RangeSlider. `SetChecked`/`GetChecked`, `SetPartial`: Check.
-- `SetRows`, `GetSelected`, `SetSort`: Table. `SetItem`, `SetSelected`: ItemSlot. `SetCount`: бейдж.
+- `SetRows`, `GetSelected`, `SetSort`: Table. Колонка Table: `{key, title, width, align, color}`; `color(row)` возвращает `{r,g,b}` для данных (например, цвет класса). `SetItem`, `SetSelected`: ItemSlot. `SetCount`: бейдж.
 - `SetContent`, `SyncScroll`, `ScrollTo`: Scroll.
 
 ## Тема, настройки, перенос

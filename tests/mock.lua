@@ -192,3 +192,6 @@ function methods:CreateAnimationGroup()
 end
 function methods:SetHyperlink(v) self.link=v end
 function methods:GetStringHeight() return self.stringHeight or 14 end
+
+function IsMouseButtonDown() return false end
+function MouseIsOver() return false end

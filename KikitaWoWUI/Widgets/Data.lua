@@ -92,7 +92,7 @@ function UI.List(parent,width,height,items,onSelect,opts)
     return list
 end
 
--- columns: {key,title,width,align}. rows: {{id,<key>=value}}. Clicking a header sorts.
+-- columns: {key,title,width,align,color=function(row) return {r,g,b} end}. rows: {{id,<key>=value}}. Clicking a header sorts.
 function UI.Table(parent,width,height,columns,rows,onSelect,opts)
     opts=opts or {}
     local frame=UI.Frame("Frame",nil,parent)
@@ -146,6 +146,13 @@ function UI.Table(parent,width,height,columns,rows,onSelect,opts)
         headers[i]=h
         x=x+widths[i]
     end
+    -- Data colors (a class, a quality) survive repaints and theme changes.
+    local function tint(row)
+        for i,column in ipairs(columns) do
+            local c=column.color and row.item and column.color(row.item)
+            if c then row.cells[i]:SetTextColor(c[1],c[2],c[3],1) end
+        end
+    end
     local function event(row,what)
         selected=row.item.id;body:Render()
         if what=="select" and onSelect then onSelect(row.item)
@@ -167,6 +174,8 @@ function UI.Table(parent,width,height,columns,rows,onSelect,opts)
             cell:SetJustifyH(column.align or "LEFT")
             offset=offset+widths[i]
         end
+        for _,event in ipairs({"OnEnter","OnLeave","OnMouseDown","OnMouseUp"}) do row:HookScript(event,tint) end
+        UI.OnTheme(row,function() tint(row) end)
         return row
     end,function(row,item)
         row.item=item
@@ -174,6 +183,7 @@ function UI.Table(parent,width,height,columns,rows,onSelect,opts)
         row.kui.selected=item.id==selected
         row.paint()
         for i=2,#columns do UI.Text(row.cells[i],nil,row.label.kuiSize) end
+        tint(row)
     end)
     body:SetPoint("TOPLEFT",frame,"TOPLEFT",0,-ROW)
     frame.body,frame.headers=body,headers

@@ -236,15 +236,16 @@ function S.panel(f)
     local p=UI.Pal()
     box(f,7,p.bgPanel,p.bdSubtle)
 end
+-- The focus glow follows the rounded corners: two thin rounded outlines.
 local function halo(f,color)
-    local edges={{"haloT","TOPLEFT",-2,2,"TOPRIGHT",2,2},{"haloB","BOTTOMLEFT",-2,-2,"BOTTOMRIGHT",2,-2},
-        {"haloL","TOPLEFT",-2,0,"BOTTOMLEFT",-2,0},{"haloR","TOPRIGHT",2,0,"BOTTOMRIGHT",2,0}}
-    for i,e in ipairs(edges) do
-        local t=texture(f,e[1],"BACKGROUND")
-        t:ClearAllPoints();t:SetPoint(e[2],e[3],e[4]);t:SetPoint(e[5],e[6],e[7])
-        if i<3 then t:SetHeight(2) else t:SetWidth(2) end
-        UI.SetSolid(t,color)
-        if not color[4] or color[4]==0 then t:Hide() end
+    local visible=color[4] and color[4]>0
+    for i=1,2 do
+        local ring=UI.Part(f,"kikita","halo"..i,function()
+            local holder=UI.Frame("Frame",nil,f)
+            holder:SetPoint("TOPLEFT",f,"TOPLEFT",-i,i);holder:SetPoint("BOTTOMRIGHT",f,"BOTTOMRIGHT",i,-i)
+            return holder
+        end)
+        if visible then ring:Show();box(ring,7+i,CLEAR,color) else ring:Hide() end
     end
 end
 function S.field(f,s)
@@ -615,7 +616,10 @@ local function popup(depth)
     end)
     f:SetScript("OnHide",function()
         if pool[depth+1] then pool[depth+1]:Hide() end
-        if UI.State.activePopover==f then UI.State.activePopover=nil end
+        if UI.State.activePopover==f then
+            UI.State.activePopover=nil
+            if S.menuCatcher then S.menuCatcher:Hide() end
+        end
     end)
     pool[depth]=f
     return f
@@ -692,6 +696,20 @@ local function render(depth,items,spec,width)
     return f
 end
 
+-- A click anywhere outside the menu closes it: an invisible screen-wide button
+-- under the popups (the dropdown that opened it is covered too).
+local catcher
+local function dismissOnClick()
+    if not catcher then
+        catcher=UI.Frame("Button",nil,UIParent)
+        catcher:SetAllPoints(UIParent)
+        catcher:SetFrameStrata("FULLSCREEN")
+        catcher:RegisterForClicks("LeftButtonUp","RightButtonUp")
+        catcher:SetScript("OnClick",function() UI.CloseAllMenus() end)
+        S.menuCatcher=catcher
+    end
+    catcher:Show()
+end
 function S.openMenu(spec)
     local items=spec.items
     if spec.title then
@@ -719,8 +737,10 @@ function S.openMenu(spec)
     f:Show()
     S.appear(f)
     UI.State.activePopover=f
+    dismissOnClick()
 end
 function S.closeMenus()
+    if catcher then catcher:Hide() end
     local menu=UI.State.activePopover
     UI.State.activePopover=nil
     if menu then menu:Hide() end

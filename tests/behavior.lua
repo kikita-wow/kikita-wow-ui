@@ -52,6 +52,10 @@ local drop=UI.Dropdown(win,200,"a",function(v) note("drop",v) end,items)
 drop:Click();local menu=assert(UI.State.activePopover);assert(menu:IsShown())
 drop:Click();assert(not UI.State.activePopover and not menu:IsShown(),"second click closes")
 drop:Click();assert(UI.State.activePopover==menu,"popup is reused")
+local catcher=assert(UI.Skins.kikita and UI.Skins.kikita.menuCatcher or UI.Skin().menuCatcher,"click catcher")
+assert(catcher:IsShown(),"catcher under an open menu")
+catcher:Click();assert(not UI.State.activePopover and not menu:IsShown() and not catcher:IsShown(),"click outside closes")
+drop:Click()
 menu.rows[2]:Fire("OnEnter")
 UI.CloseAllMenus()
 drop:SetValue("c");assert(drop:GetValue()=="c" and drop.label:GetText()=="C")
@@ -175,3 +179,18 @@ local toggled=UI.Switch(moving,"Switch",false);toggled:Click();advance()
 assert(toggled.mark.thumbX==19)
 UI.Toast("Motion");advance()
 moving:Hide()
+
+-- A press outside a focused edit box returns the keyboard to the game.
+do
+    local down,over=false,false
+    IsMouseButtonDown=function() return down end
+    MouseIsOver=function() return over end
+    for _,make in ipairs({function() return UI.Input(UIParent,200) end,function() return UI.TextArea(UIParent,200,60,120) end}) do
+        local eb=make().editBox
+        local function frame() eb.scripts.OnUpdate(eb,0.1) end
+        eb:SetFocus();down=true;frame();assert(eb:HasFocus(),"the click that focused stays")
+        down=false;frame();over=true;down=true;frame();assert(eb:HasFocus(),"click inside")
+        down=false;frame();over=false;down=true;frame();assert(not eb:HasFocus(),"click outside releases")
+        down=false
+    end
+end

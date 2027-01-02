@@ -7,8 +7,19 @@ local function labelFace(eb)
 end
 
 -- Behaviour shared by single and multi line edit boxes.
+local function pressed() return IsMouseButtonDown("LeftButton") or IsMouseButtonDown("RightButton") end
+
 local function focusable(box,eb,s,paint)
-    eb:SetScript("OnEditFocusGained",function(self) s.focus=true;UI.State.activeEditBox=self;paint() end)
+    -- The client keeps the keyboard in an edit box until Enter or Escape: a
+    -- press anywhere else, the game world included, gives it back to the game.
+    local held
+    eb:SetScript("OnUpdate",function(self)
+        if not s.focus then return end
+        local down=pressed() and true or false
+        if down and not held and not MouseIsOver(box) then self:ClearFocus() end
+        held=down
+    end)
+    eb:SetScript("OnEditFocusGained",function(self) held=true;s.focus=true;UI.State.activeEditBox=self;paint() end)
     eb:SetScript("OnEditFocusLost",function(self)
         s.focus=false
         if UI.State.activeEditBox==self then UI.State.activeEditBox=nil end

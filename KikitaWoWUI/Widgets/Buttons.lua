@@ -37,6 +37,8 @@ local function newButton(parent,opts)
             b.icon:ClearAllPoints();b.icon:SetPoint("CENTER",b,"CENTER",0,0)
             b.label:Hide()
         elseif b.icon then
+            -- The client measures inside the width set before: free it first.
+            b.label:SetWidth(0)
             b.label:SetWidth(math.min(b.label:GetStringWidth(),math.max(1,width-34)))
             b.label:SetPoint("CENTER",b,"CENTER",10,0);b.label:Show()
             b.icon:ClearAllPoints();b.icon:SetPoint("RIGHT",b.label,"LEFT",-6,0)

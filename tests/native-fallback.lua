@@ -501,12 +501,15 @@ end
 function S.badge(f) UI.Text(f.label,nil,nil,"GameFontHighlightSmall") end
 function S.search() end
 
+-- The layout of the game's own MiniMapTracking button (FrameXML/Minimap.xml).
 function S.minimap(b,s)
+    local back=texture(b,"back","BACKGROUND","Interface\\Minimap\\UI-Minimap-Background")
+    back:SetSize(25,25);back:ClearAllPoints();back:SetPoint("TOPLEFT",2,-4);back:SetAlpha(.6)
     local ring=texture(b,"ring","OVERLAY","Interface\\Minimap\\MiniMap-TrackingBorder")
     ring:SetSize(54,54);ring:ClearAllPoints();ring:SetPoint("TOPLEFT",0,0)
     local glow=texture(b,"glow","HIGHLIGHT","Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
     glow:SetAllPoints(b);glow:SetBlendMode("ADD")
-    b.icon:SetSize(20,20);b.icon:ClearAllPoints();b.icon:SetPoint("TOPLEFT",7,s.down and -7 or -6)
+    b.icon:SetSize(20,20);b.icon:ClearAllPoints();b.icon:SetPoint("TOPLEFT",s.down and 8 or 6,s.down and -8 or -6)
     b:SetAlpha(s.disabled and .45 or 1)
 end
 
@@ -534,14 +537,36 @@ local function convert(items,spec)
     end
     return list
 end
+-- The game's lists do not close on a click elsewhere: an invisible screen-wide
+-- button under them does it (a second click on the dropdown included).
+local catcher,hooked
+local function dismissOnClick()
+    local list=DropDownList1
+    if not list then return end
+    if not catcher then
+        catcher=UI.Frame("Button",nil,UIParent)
+        catcher:SetAllPoints(UIParent)
+        catcher:SetFrameStrata("FULLSCREEN")
+        catcher:RegisterForClicks("LeftButtonUp","RightButtonUp")
+        catcher:SetScript("OnClick",function() S.closeMenus() end)
+    end
+    if not hooked then hooked=true;list:HookScript("OnHide",function() catcher:Hide() end) end
+    for level=1,(UIDROPDOWNMENU_MAXLEVELS or 2) do
+        local frame=_G["DropDownList"..level]
+        if frame then frame:SetFrameStrata("FULLSCREEN_DIALOG") end
+    end
+    catcher:Show()
+end
 function S.openMenu(spec)
     if not host then host=UI.Frame("Frame",UI.NextName("Menu"),UIParent,"UIDropDownMenuTemplate") end
     local list=convert(spec.items,spec)
     if spec.title then table.insert(list,1,{text=spec.title,isTitle=true,notCheckable=true}) end
     EasyMenu(list,host,spec.cursor and "cursor" or spec.anchor,0,0,"MENU")
+    dismissOnClick()
 end
 function S.closeMenus()
     if CloseDropDownMenus then CloseDropDownMenus() end
+    if catcher then catcher:Hide() end
 end
 
 -- Confirmations use the game's StaticPopup.
@@ -597,6 +622,8 @@ local function newButton(parent,opts)
             b.icon:ClearAllPoints();b.icon:SetPoint("CENTER",b,"CENTER",0,0)
             b.label:Hide()
         elseif b.icon then
+            -- The client measures inside the width set before: free it first.
+            b.label:SetWidth(0)
             b.label:SetWidth(math.min(b.label:GetStringWidth(),math.max(1,width-34)))
             b.label:SetPoint("CENTER",b,"CENTER",10,0);b.label:Show()
             b.icon:ClearAllPoints();b.icon:SetPoint("RIGHT",b.label,"LEFT",-6,0)
@@ -774,8 +801,19 @@ local function labelFace(eb)
 end
 
 -- Behaviour shared by single and multi line edit boxes.
+local function pressed() return IsMouseButtonDown("LeftButton") or IsMouseButtonDown("RightButton") end
+
 local function focusable(box,eb,s,paint)
-    eb:SetScript("OnEditFocusGained",function(self) s.focus=true;UI.State.activeEditBox=self;paint() end)
+    -- The client keeps the keyboard in an edit box until Enter or Escape: a
+    -- press anywhere else, the game world included, gives it back to the game.
+    local held
+    eb:SetScript("OnUpdate",function(self)
+        if not s.focus then return end
+        local down=pressed() and true or false
+        if down and not held and not MouseIsOver(box) then self:ClearFocus() end
+        held=down
+    end)
+    eb:SetScript("OnEditFocusGained",function(self) held=true;s.focus=true;UI.State.activeEditBox=self;paint() end)
     eb:SetScript("OnEditFocusLost",function(self)
         s.focus=false
         if UI.State.activeEditBox==self then UI.State.activeEditBox=nil end
@@ -1296,7 +1334,7 @@ function UI.List(parent,width,height,items,onSelect,opts)
     return list
 end
 
--- columns: {key,title,width,align}. rows: {{id,<key>=value}}. Clicking a header sorts.
+-- columns: {key,title,width,align,color=function(row) return {r,g,b} end}. rows: {{id,<key>=value}}. Clicking a header sorts.
 function UI.Table(parent,width,height,columns,rows,onSelect,opts)
     opts=opts or {}
     local frame=UI.Frame("Frame",nil,parent)
@@ -1350,6 +1388,13 @@ function UI.Table(parent,width,height,columns,rows,onSelect,opts)
         headers[i]=h
         x=x+widths[i]
     end
+    -- Data colors (a class, a quality) survive repaints and theme changes.
+    local function tint(row)
+        for i,column in ipairs(columns) do
+            local c=column.color and row.item and column.color(row.item)
+            if c then row.cells[i]:SetTextColor(c[1],c[2],c[3],1) end
+        end
+    end
     local function event(row,what)
         selected=row.item.id;body:Render()
         if what=="select" and onSelect then onSelect(row.item)
@@ -1371,6 +1416,8 @@ function UI.Table(parent,width,height,columns,rows,onSelect,opts)
             cell:SetJustifyH(column.align or "LEFT")
             offset=offset+widths[i]
         end
+        for _,event in ipairs({"OnEnter","OnLeave","OnMouseDown","OnMouseUp"}) do row:HookScript(event,tint) end
+        UI.OnTheme(row,function() tint(row) end)
         return row
     end,function(row,item)
         row.item=item
@@ -1378,6 +1425,7 @@ function UI.Table(parent,width,height,columns,rows,onSelect,opts)
         row.kui.selected=item.id==selected
         row.paint()
         for i=2,#columns do UI.Text(row.cells[i],nil,row.label.kuiSize) end
+        tint(row)
     end)
     body:SetPoint("TOPLEFT",frame,"TOPLEFT",0,-ROW)
     frame.body,frame.headers=body,headers
