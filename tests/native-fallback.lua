@@ -1847,7 +1847,7 @@ local minimap={}
 function UI.MinimapButton(id,opts)
     if minimap[id] then return minimap[id] end
     local b=UI.Frame("Button","KikitaMinimap_"..id,Minimap)
-    b:SetSize(32,32);b:SetFrameStrata("MEDIUM")
+    b:SetSize(32,32);b:SetFrameStrata("MEDIUM");b:SetFrameLevel(8)
     b:RegisterForClicks("LeftButtonUp","RightButtonUp")
     b:RegisterForDrag("LeftButton")
     local s,paint=UI.Widget(b,"minimap")
@@ -2177,13 +2177,24 @@ end
 -- The store belongs to the registering addon. View state is never exported.
 local views=UI._views or {}
 UI._views=views
+-- A reload can start in many ways: the typed command, another addon, the server.
+-- All of them raise PLAYER_LOGOUT and none says it is a reload, so the open
+-- windows are saved whenever the player has not asked to leave the game.
+local LEAVE,FRESH=30,60 -- seconds: the logout countdown is 20; a reload is quick
 if not UI._sessionEvents then
     local events=UI.Frame("Frame")
     UI._sessionEvents=events
+    local left
+    local function leave() left=GetTime() end
+    for _,name in ipairs({"Logout","Quit","ForceLogout","ForceQuit"}) do
+        if _G[name] then hooksecurefunc(name,leave) end
+    end
     events:RegisterEvent("PLAYER_ENTERING_WORLD")
     events:RegisterEvent("PLAYER_LOGOUT")
+    events:RegisterEvent("LOGOUT_CANCEL")
     events:SetScript("OnEvent",function(_,event)
-        if event=="PLAYER_LOGOUT" and UI._reloading then return end
+        if event=="LOGOUT_CANCEL" then left=nil;return end
+        if event=="PLAYER_LOGOUT" and not (left and GetTime()-left<LEAVE) then UI.SaveViews();return end
         local stores,pending={},{}
         for _,view in pairs(views) do
             local store=view.store()
@@ -2194,7 +2205,7 @@ if not UI._sessionEvents then
                 end
                 local saved=stores[store]
                 if event=="PLAYER_ENTERING_WORLD" and type(saved)=="table" and saved.version==1
-                    and saved.states and saved.states[view.id] then
+                    and saved.at and time()-saved.at<FRESH and saved.states and saved.states[view.id] then
                     pending[#pending+1]={view=view,state=saved.states[view.id]}
                 end
             end
@@ -2202,9 +2213,6 @@ if not UI._sessionEvents then
         table.sort(pending,function(a,b) return (a.state.order or 0)<(b.state.order or 0) end)
         for _,item in ipairs(pending) do item.view.restore(item.state) end
     end)
-    -- A typed /reload goes through the console, not ReloadUI.
-    local typed=SlashCmdList and SlashCmdList.RELOAD
-    if typed then SlashCmdList.RELOAD=function(...) UI.SaveViews();return typed(...) end end
 end
 function UI.RegisterView(id,getStore,capture,restore)
     views[id]={id=id,store=getStore,capture=capture,restore=restore}
@@ -2221,9 +2229,8 @@ function UI.SaveViews()
         end
     end
     for store,states in pairs(stores) do
-        store.__kikitaView=next(states) and {version=1,states=states} or nil
+        store.__kikitaView=next(states) and {version=1,at=time(),states=states} or nil
     end
-    UI._reloading=true
 end
 function UI.Reload()
     if InCombatLockdown() then return nil,T("ui.reloadCombat") end

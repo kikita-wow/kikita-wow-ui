@@ -235,7 +235,7 @@ local minimap={}
 function UI.MinimapButton(id,opts)
     if minimap[id] then return minimap[id] end
     local b=UI.Frame("Button","KikitaMinimap_"..id,Minimap)
-    b:SetSize(32,32);b:SetFrameStrata("MEDIUM")
+    b:SetSize(32,32);b:SetFrameStrata("MEDIUM");b:SetFrameLevel(8)
     b:RegisterForClicks("LeftButtonUp","RightButtonUp")
     b:RegisterForDrag("LeftButton")
     local s,paint=UI.Widget(b,"minimap")

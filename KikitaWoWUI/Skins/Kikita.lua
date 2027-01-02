@@ -595,13 +595,19 @@ function S.search(f)
     icon:SetSize(16,16);icon:ClearAllPoints();icon:SetPoint("LEFT",11,0);tint(icon,UI.Pal().textMuted)
 end
 
+-- The minimap has its own standard, shared by the addons of the game: a gold
+-- ring over a dark disc. The kit follows it here and keeps only its colours for errors.
 function S.minimap(b,s)
-    local p=UI.Pal()
-    local ring=texture(b,"ring","BACKGROUND",MEDIA.."circle")
-    ring:SetAllPoints(b);tint(ring,s.error and p.danger or s.hover and p.accentBd or p.bdStrong)
-    local fill=texture(b,"fill","BORDER",MEDIA.."circle")
-    fill:SetSize(28,28);fill:ClearAllPoints();fill:SetPoint("CENTER");tint(fill,p.bgElevated)
-    b.icon:SetSize(18,18);b.icon:ClearAllPoints();b.icon:SetPoint("CENTER",0,s.down and -1 or 0)
+    local back=texture(b,"back","BACKGROUND","Interface\\Minimap\\UI-Minimap-Background")
+    back:SetSize(25,25);back:ClearAllPoints();back:SetPoint("TOPLEFT",2,-4);back:SetAlpha(.6)
+    b.icon:SetSize(18,18);b.icon:ClearAllPoints();b.icon:SetPoint("TOPLEFT",b,"TOPLEFT",s.down and 9 or 7,s.down and -8 or -6)
+    -- The icon sits on a child frame, so the ring goes there too, above it.
+    local over=b.icon:GetParent()
+    local ring=texture(over,"ring","OVERLAY","Interface\\Minimap\\MiniMap-TrackingBorder")
+    ring:SetSize(54,54);ring:ClearAllPoints();ring:SetPoint("TOPLEFT",b,"TOPLEFT",0,0)
+    if s.error then tint(ring,UI.Pal().danger) else ring:SetVertexColor(1,1,1,1) end
+    local glow=texture(b,"glow","HIGHLIGHT","Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
+    glow:SetAllPoints(b);glow:SetBlendMode("ADD")
     b:SetAlpha(s.disabled and .45 or 1)
 end
 

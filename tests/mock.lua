@@ -19,7 +19,16 @@ menuEntries={}
 function UIDropDownMenu_AddButton(info,level) menuEntries[#menuEntries+1]={info=info,level=level} end
 UISpecialFrames={}
 SlashCmdList={}
-SlashCmdList.RELOAD=function() consoleReloaded=true end;typedReload=true
+-- The client's own ways out, as the session code sees them.
+time=time or os.time
+local clock=1000
+GetTime=GetTime or function() return clock end
+function Logout() end
+function Quit() end
+function hooksecurefunc(name,after)
+    local old=_G[name]
+    _G[name]=function(...) old(...);after(...) end
+end
 tinsert=table.insert
 local methods={}
 frameCount=0
